@@ -1,0 +1,26 @@
+{% extends "layout_app.html" %}
+{% block title %}Food items{% endblock %}
+{% block page_title %}Food items{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Food items</h1><p>{{ foods|length }} item{{ '' if foods|length == 1 else 's' }}. Mark a dish sold out and students cannot order it.</p></div>
+  <div class="page-actions"><a class="btn btn-outline-dark" href="{{ url_for('admin_foods.categories') }}"><i class="fa-solid fa-layer-group"></i> Categories</a><a class="btn btn-primary" href="{{ url_for('admin_foods.food_add') }}"><i class="fa-solid fa-plus"></i> Add food item</a></div></div>
+<form class="toolbar" method="get">
+  <div class="search input-icon"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search food items (instant live filter)..." aria-label="Search" data-live-search=".table-x" autocomplete="off"></div>
+  <select class="form-select" name="category" style="width:auto" aria-label="Category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if category_id == c.category_id }}>{{ c.category_name }}</option>{% endfor %}</select>
+  <select class="form-select" name="availability" style="width:auto" aria-label="Availability"><option value="">Any availability</option><option value="available" {{ 'selected' if availability == 'available' }}>Available</option><option value="soldout" {{ 'selected' if availability == 'soldout' }}>Sold out</option></select>
+  <button class="btn btn-dark" type="submit">Filter</button>
+</form>
+<div class="panel flush">
+{% if foods %}
+<div class="table-responsive"><table class="table-x"><thead><tr><th>Item</th><th>Category</th><th class="num">Price</th><th>Prep</th><th>Sold</th><th>Available</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for f in foods %}<tr>
+  <td><div class="cell-with-img"><img class="thumb" src="{{ url_for('static', filename=f.image or 'images/food/placeholder.svg') }}" alt=""><div><div class="d-flex align-items-center gap-2"><span class="vm {{ '' if f.is_veg else 'non' }}"></span><strong>{{ f.food_name }}</strong>{% if f.is_featured %}<i class="fa-solid fa-star text-warning" title="Featured on home page"></i>{% endif %}</div><div class="text-muted small clamp-1" style="max-width:280px">{{ f.description }}</div></div></div></td>
+  <td>{{ f.category_name }}</td><td class="num">{{ f.price | inr }}</td><td>{{ f.prep_time_min }} min</td><td>{{ f.orders_count|int }}</td>
+  <td><form method="post" action="{{ url_for('admin_foods.food_toggle', food_id=f.food_id) }}">{% include 'partials/csrf.html' %}
+    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" {{ 'checked' if f.is_available }} onchange="this.form.submit()" aria-label="Available: {{ f.food_name }}"></div></form></td>
+  <td class="text-end"><div class="d-flex gap-1 justify-content-end"><a class="btn btn-soft btn-sm" href="{{ url_for('admin_foods.food_edit', food_id=f.food_id) }}"><i class="fa-solid fa-pen"></i> Edit</a>
+    <form method="post" action="{{ url_for('admin_foods.food_delete', food_id=f.food_id) }}" data-confirm="Delete {{ f.food_name }}? This cannot be undone.">{% include 'partials/csrf.html' %}<button class="btn btn-danger-soft btn-sm" type="submit" aria-label="Delete {{ f.food_name }}"><i class="fa-regular fa-trash-can"></i></button></form></div></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty"><i class="fa-solid fa-utensils"></i><h3>No food items found</h3><p>Change the filters or add a new item.</p><a class="btn btn-primary" href="{{ url_for('admin_foods.food_add') }}">Add food item</a></div>{% endif %}
+</div>
+{% endblock %}

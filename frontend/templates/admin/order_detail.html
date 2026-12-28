@@ -1,0 +1,34 @@
+{% extends "layout_app.html" %}
+{% block title %}Order {{ order.order_code }}{% endblock %}
+{% block page_title %}Order details{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Order {{ order.order_code }} <span class="text-muted fs-5">· Token #{{ order.token_no }}</span></h1><p>Placed {{ order.created_at | dt }}</p></div>
+  <div class="page-actions">
+    {% if order.status in next_label %}<form method="post" action="{{ url_for('admin_orders.order_status', order_id=order.order_id) }}">{% include 'partials/csrf.html' %}<input type="hidden" name="action" value="next"><button class="btn btn-primary" type="submit">{{ next_label[order.status] }}</button></form>{% endif %}
+    {% if order.payment_status == 'Pending' and order.status != 'Cancelled' %}<form method="post" action="{{ url_for('admin_orders.order_paid', order_id=order.order_id) }}">{% include 'partials/csrf.html' %}<button class="btn btn-success-soft" type="submit">Mark cash received</button></form>{% endif %}
+    {% if order.status in ('Pending', 'Preparing') %}<form method="post" action="{{ url_for('admin_orders.order_status', order_id=order.order_id) }}" data-confirm="Cancel this order?">{% include 'partials/csrf.html' %}<input type="hidden" name="action" value="cancel"><button class="btn btn-danger-soft" type="submit">Cancel order</button></form>{% endif %}
+    <a class="btn btn-outline-dark" href="{{ url_for('admin_orders.orders') }}">Back to orders</a>
+  </div></div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel flush"><div class="panel-head"><h2>Items</h2><span class="status st-{{ order.status }}">{{ order.status }}</span></div>
+      <table class="table-x mt-3"><thead><tr><th>Item</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th></tr></thead><tbody>
+        {% for i in items %}<tr><td><div class="cell-with-img"><img class="thumb" src="{{ url_for('static', filename=i.image or 'images/food/placeholder.svg') }}" alt=""><strong>{{ i.food_name }}</strong></div></td><td class="num">{{ i.unit_price | inr }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.line_total | inr }}</td></tr>{% endfor %}</tbody></table>
+      <div class="p-3"><div class="summary-row"><span>Subtotal</span><span>{{ order.subtotal | inr }}</span></div><div class="summary-row"><span>{{ tax_label }}</span><span>{{ order.tax | inr }}</span></div><div class="summary-row total"><span>Total</span><span>{{ order.total | inr }}</span></div></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel mb-4"><div class="panel-head"><h2>Student</h2></div>
+      <div class="stat-line"><span class="text-muted">Name</span><b>{{ order.full_name }}</b></div>
+      <div class="stat-line"><span class="text-muted">Student ID</span><b>{{ order.student_id or '-' }}</b></div>
+      <div class="stat-line"><span class="text-muted">Phone</span><b>{{ order.phone or '-' }}</b></div>
+      <div class="stat-line"><span class="text-muted">Department</span><b>{{ order.department or '-' }}</b></div>
+      <div class="stat-line"><span class="text-muted">Pickup</span><b>{{ order.pickup_slot }}</b></div>
+      {% if order.notes %}<div class="stat-line"><span class="text-muted">Note</span><b>{{ order.notes }}</b></div>{% endif %}</div>
+    <div class="panel mb-4"><div class="panel-head"><h2>Payment</h2><span class="status pay-{{ order.payment_status }}">{{ order.payment_status }}</span></div>
+      <div class="stat-line"><span class="text-muted">Method</span><b>{{ order.payment_method }}</b></div>
+      {% if payment and payment.detail %}<div class="stat-line"><span class="text-muted">Details</span><b>{{ payment.detail }}</b></div>{% endif %}
+      {% if payment and payment.transaction_ref %}<div class="stat-line"><span class="text-muted">Reference</span><b>{{ payment.transaction_ref }}</b></div>{% endif %}</div>
+    <div class="panel"><div class="panel-head"><h2>Timeline</h2></div><ul class="log">{% for t in timeline %}<li><div><strong>{{ t.status }}</strong><small>{{ t.changed_at | dt }}</small></div></li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

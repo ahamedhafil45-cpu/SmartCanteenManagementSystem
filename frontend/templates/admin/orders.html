@@ -1,0 +1,37 @@
+{% extends "layout_app.html" %}
+{% block title %}Student orders{% endblock %}
+{% block page_title %}Student orders{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Student orders</h1><p>Move orders through the kitchen and settle payments.</p></div>
+  <div class="page-actions"><label class="d-flex align-items-center gap-2 mb-0 small fw-semibold"><span class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="autoRefresh"></span> Auto-refresh (20s)</label></div></div>
+
+<form class="toolbar" method="get">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="search input-icon"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search by student, ID, order number or token (instant live filter)..." aria-label="Search orders" data-live-search=".table-x" autocomplete="off"></div>
+  <input class="form-control" type="date" name="date" value="{{ day.isoformat() if day else '' }}" max="{{ today.isoformat() }}" style="width:auto" aria-label="Date">
+  <button class="btn btn-dark" type="submit">Apply</button>
+  {% if q or day %}<a class="btn btn-outline-dark" href="{{ url_for('admin_orders.orders', status=status) }}">Clear</a>{% endif %}
+</form>
+<div class="chips scroll mb-3">{% for f in filters %}
+  <a class="chip {{ 'active' if status == f }}" href="{{ url_for('admin_orders.orders', status=f, q=q or None, date=day.isoformat() if day else None) }}">{{ f }} <span class="n">{{ counts.get(f, 0) }}</span></a>{% endfor %}</div>
+
+<div class="panel flush">
+{% if orders %}
+<div class="table-responsive"><table class="table-x"><thead><tr><th>Token</th><th>Student</th><th>Items</th><th class="num">Total</th><th>Payment</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for o in orders %}<tr>
+  <td><strong class="display fs-5">#{{ o.token_no }}</strong><div class="text-muted small">{{ o.order_code }}</div><div class="text-muted small">{{ o.created_at | dt }}</div></td>
+  <td>{{ o.full_name }}<div class="text-muted small">{{ o.student_id }}</div></td>
+  <td style="max-width:260px"><div class="clamp-2">{{ o.summary }}{% if o.notes %}<div class="small text-muted"><i class="fa-regular fa-note-sticky"></i> {{ o.notes }}</div>{% endif %}</div></td>
+  <td class="num">{{ o.total | inr }}</td>
+  <td>{{ o.payment_method }}<div><span class="status pay-{{ o.payment_status }}">{{ o.payment_status }}</span></div></td>
+  <td><span class="status st-{{ o.status }}">{{ o.status }}</span></td>
+  <td class="text-end"><div class="d-flex gap-1 justify-content-end flex-wrap">
+    {% if o.status in next_label %}<form method="post" action="{{ url_for('admin_orders.order_status', order_id=o.order_id) }}">{% include 'partials/csrf.html' %}<input type="hidden" name="action" value="next"><button class="btn btn-primary btn-sm" type="submit">{{ next_label[o.status] }}</button></form>{% endif %}
+    {% if o.payment_status == 'Pending' and o.status != 'Cancelled' %}<form method="post" action="{{ url_for('admin_orders.order_paid', order_id=o.order_id) }}">{% include 'partials/csrf.html' %}<button class="btn btn-success-soft btn-sm" type="submit" title="Cash received">Mark paid</button></form>{% endif %}
+    {% if o.status in ('Pending', 'Preparing') %}<form method="post" action="{{ url_for('admin_orders.order_status', order_id=o.order_id) }}" data-confirm="Cancel order {{ o.order_code }}?">{% include 'partials/csrf.html' %}<input type="hidden" name="action" value="cancel"><button class="btn btn-danger-soft btn-sm" type="submit">Cancel</button></form>{% endif %}
+    <a class="btn btn-soft btn-sm" href="{{ url_for('admin_orders.order_detail', order_id=o.order_id) }}">View</a>
+  </div></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty"><i class="fa-solid fa-inbox"></i><h3>No orders match</h3><p class="mb-0">{{ 'The queue is clear right now.' if status == 'Active' else 'Try another status or date.' }}</p></div>{% endif %}
+</div>
+{% endblock %}

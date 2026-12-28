@@ -1,0 +1,136 @@
+{% extends "layout_app.html" %}
+{% block title %}Checkout{% endblock %}
+{% block page_title %}Checkout{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Checkout</h1><p>Choose a pickup time and how you want to pay.</p></div>
+  <div class="page-actions"><a class="btn btn-outline-dark" href="{{ url_for('cart.view_cart') }}"><i class="fa-solid fa-arrow-left"></i> Back to cart</a></div></div>
+
+{% if not canteen_is_open %}<div class="alert alert-warning"><i class="fa-solid fa-moon"></i> The canteen is closed right now ({{ canteen_hours }}). Orders placed now are prepared when it opens.</div>{% endif %}
+
+<form method="post" id="checkoutForm" action="{{ url_for('orders.checkout') }}" novalidate>
+  {% include 'partials/csrf.html' %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="panel mb-4">
+        <div class="step-head"><span class="num">1</span><h2>Pickup time</h2></div>
+        <div class="slot-grid mb-3">
+          {% for s in slots %}<label class="slot"><input type="radio" name="pickup_slot" value="{{ s }}" {{ 'checked' if form.pickup_slot == s }}><span>{{ s }}</span></label>{% endfor %}
+        </div>
+        <label class="form-label" for="notes">Note for the kitchen <span class="text-muted fw-normal">(optional)</span></label>
+        <input class="form-control" id="notes" name="notes" maxlength="250" value="{{ form.notes }}" placeholder="Less spicy, no onion, pack separately...">
+      </div>
+
+      <div class="panel">
+        <div class="step-head"><span class="num">2</span><h2>Payment</h2></div>
+        <div class="pay-methods">
+          <label class="pay-method"><input type="radio" name="method" value="UPI" {{ 'checked' if form.method == 'UPI' }}><span class="box"><i class="fa-solid fa-mobile-screen-button"></i><strong>UPI</strong><small>Pay with your UPI ID</small></span></label>
+          <label class="pay-method"><input type="radio" name="method" value="Card" {{ 'checked' if form.method == 'Card' }}><span class="box"><i class="fa-regular fa-credit-card"></i><strong>Card</strong><small>Debit or credit card</small></span></label>
+          <label class="pay-method"><input type="radio" name="method" value="Cash" {{ 'checked' if form.method == 'Cash' }}><span class="box"><i class="fa-solid fa-indian-rupee-sign"></i><strong>Cash</strong><small>Pay at the counter</small></span></label>
+        </div>
+
+        <div class="pay-pane" data-pane="UPI">
+          <label class="form-label" for="upi_id">UPI ID</label>
+          <input class="form-control" id="upi_id" name="upi_id" value="{{ form.upi_id }}" placeholder="yourname@upi" autocomplete="off">
+          <div class="upi-quick">{% for s in ['@upi', '@okhdfcbank', '@oksbi', '@ybl'] %}<button class="chip" type="button" data-upi-suffix="{{ s }}">{{ s }}</button>{% endfor %}</div>
+        </div>
+
+        <div class="pay-pane" data-pane="Card">
+          <div class="card-preview" aria-hidden="true">
+            <div class="chipmark"></div>
+            <div class="num" id="pvNumber">•••• •••• •••• ••••</div>
+            <div class="row2"><div>Card holder<b id="pvName">YOUR NAME</b></div><div>Expires<b id="pvExp">MM/YY</b></div></div>
+          </div>
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label" for="card_number">Card number</label><input class="form-control" id="card_number" name="card_number" inputmode="numeric" maxlength="23" placeholder="4242 4242 4242 4242" autocomplete="cc-number"></div>
+            <div class="col-12"><label class="form-label" for="card_name">Name on card</label><input class="form-control" id="card_name" name="card_name" value="{{ form.card_name }}" autocomplete="cc-name"></div>
+            <div class="col-6"><label class="form-label" for="card_expiry">Expiry</label><input class="form-control" id="card_expiry" name="card_expiry" value="{{ form.card_expiry }}" maxlength="5" placeholder="MM/YY" autocomplete="cc-exp"></div>
+            <div class="col-6"><label class="form-label" for="card_cvv">CVV</label><input class="form-control" id="card_cvv" name="card_cvv" type="password" maxlength="4" inputmode="numeric" placeholder="•••" autocomplete="cc-csc"></div>
+          </div>
+        </div>
+
+        <div class="pay-pane" data-pane="Cash">
+          <div class="demo-note" style="background:var(--turmeric-100);color:#7A4C00"><i class="fa-solid fa-circle-info mt-1"></i><div>Your order is sent to the kitchen now. Pay <b>{{ cart.total | inr }}</b> in cash at the counter when you collect it.</div></div>
+        </div>
+
+        <div class="demo-note mt-3" data-demo-note><i class="fa-solid fa-flask mt-1"></i>
+          <div><b>Demo payment gateway.</b> No real money is charged and card numbers are never saved. Test card: 4242 4242 4242 4242, any future expiry, any CVV. A card ending 0002 is declined.</div></div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="panel sticky-summary">
+        <div class="panel-head"><h2>Your order</h2><a class="small fw-semibold" href="{{ url_for('cart.view_cart') }}">Edit</a></div>
+        <ul class="mini-list mb-2">{% for r in cart['items'] %}
+          <li><img class="thumb" src="{{ url_for('static', filename=r.image or 'images/food/placeholder.svg') }}" alt=""><div class="grow"><strong class="clamp-1 d-block">{{ r.food_name }}</strong><small class="text-muted">{{ r.quantity }} × {{ r.price | inr }}</small></div><b>{{ r.line_total | inr }}</b></li>{% endfor %}</ul>
+        <div class="summary-row"><span>Subtotal</span><span>{{ cart.subtotal | inr }}</span></div>
+        <div class="summary-row"><span>{{ tax_label }}</span><span>{{ cart.tax | inr }}</span></div>
+        <div class="summary-row total"><span>Total</span><span>{{ cart.total | inr }}</span></div>
+        <button class="btn btn-primary btn-lg w-100 mt-3" type="submit" id="payBtn"><i class="fa-solid fa-lock"></i> <span id="payLabel">Pay {{ cart.total | inr }}</span></button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="pay-overlay" id="payOverlay" role="alert"><div class="box"><div class="spinner-ring"></div><h2 class="h5" id="overlayTitle">Contacting your bank…</h2><p class="text-muted mb-0">Please do not close this page.</p></div></div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function () {
+  const form = document.getElementById("checkoutForm");
+  const panes = document.querySelectorAll(".pay-pane");
+  const total = "{{ cart.total | inr }}";
+  function current() { return form.querySelector('input[name="method"]:checked').value; }
+  function showPane() {
+    const m = current();
+    panes.forEach(p => p.classList.toggle("show", p.dataset.pane === m));
+    document.querySelector("[data-demo-note]").style.display = m === "Cash" ? "none" : "flex";
+    document.getElementById("payLabel").textContent = m === "Cash" ? "Place order (pay at counter)" : "Pay " + total;
+  }
+  form.querySelectorAll('input[name="method"]').forEach(r => r.addEventListener("change", showPane));
+  showPane();
+
+  document.querySelectorAll("[data-upi-suffix]").forEach(b => b.addEventListener("click", () => {
+    const i = document.getElementById("upi_id"); i.value = i.value.split("@")[0] + b.dataset.upiSuffix; i.focus();
+  }));
+
+  const num = document.getElementById("card_number"), name = document.getElementById("card_name"), exp = document.getElementById("card_expiry");
+  num.addEventListener("input", () => {
+    const d = num.value.replace(/\D/g, "").slice(0, 19);
+    num.value = d.replace(/(.{4})/g, "$1 ").trim();
+    document.getElementById("pvNumber").textContent = (num.value + "•••• •••• •••• ••••".slice(num.value.length)).slice(0, 19) || "•••• •••• •••• ••••";
+  });
+  name.addEventListener("input", () => document.getElementById("pvName").textContent = name.value.toUpperCase() || "YOUR NAME");
+  exp.addEventListener("input", () => {
+    let d = exp.value.replace(/\D/g, "").slice(0, 4);
+    if (d.length >= 3) d = d.slice(0, 2) + "/" + d.slice(2);
+    exp.value = d; document.getElementById("pvExp").textContent = d || "MM/YY";
+  });
+  if (exp.value) exp.dispatchEvent(new Event("input"));
+  if (name.value) name.dispatchEvent(new Event("input"));
+
+  function fail(msg, el) { SC.toast(msg, "danger"); el && el.focus(); return false; }
+  function check() {
+    const m = current();
+    if (m === "UPI" && !/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(document.getElementById("upi_id").value.trim()))
+      return fail("Enter a valid UPI ID, for example name@upi.", document.getElementById("upi_id"));
+    if (m === "Card") {
+      if (!name.value.trim()) return fail("Enter the name printed on the card.", name);
+      if (num.value.replace(/\D/g, "").length < 13) return fail("Enter the full card number.", num);
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp.value)) return fail("Enter the expiry date as MM/YY.", exp);
+      if (!/^\d{3,4}$/.test(document.getElementById("card_cvv").value)) return fail("Enter the 3 or 4 digit CVV.", document.getElementById("card_cvv"));
+    }
+    return true;
+  }
+  form.addEventListener("submit", function (e) {
+    if (form.dataset.go) return;
+    e.preventDefault();
+    if (!check()) return;
+    const m = current();
+    document.getElementById("overlayTitle").textContent = m === "Cash" ? "Placing your order…" : (m === "UPI" ? "Waiting for UPI approval…" : "Contacting your bank…");
+    document.getElementById("payOverlay").classList.add("show");
+    document.getElementById("payBtn").disabled = true;
+    setTimeout(() => { form.dataset.go = "1"; form.submit(); }, m === "Cash" ? 500 : 1500);
+  });
+})();
+</script>
+{% endblock %}

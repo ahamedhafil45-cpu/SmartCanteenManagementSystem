@@ -1,0 +1,159 @@
+{% extends "layout_app.html" if current_user_role else "layout_public.html" %}
+{% block title %}Contact Us - Smart Canteen{% endblock %}
+{% block page_title %}Contact Canteen Office{% endblock %}
+
+{% block content %}
+<div class="wrap" style="max-width: 1100px; margin: 2rem auto; padding: 0 1rem;">
+  <div style="text-align: center; margin-bottom: 2.5rem;">
+    <span class="badge" style="background:#EBF3FF; color:#1B55B0; font-weight:600; padding:6px 14px; border-radius:20px; font-size:0.85rem;">GET IN TOUCH</span>
+    <h1 style="font-size: 2.2rem; margin-top: 0.6rem; margin-bottom: 0.5rem; color:#1C2430;">Contact Smart Canteen</h1>
+    <p style="color: #556274; font-size: 1.05rem; max-width: 620px; margin: 0 auto;">
+      Have a question about our menu, special dietary requests, bulk catering, or order feedback? We are here to help.
+    </p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; align-items: start;">
+    
+    <!-- Left Column: Canteen Info -->
+    <div>
+      <div class="panel" style="background: #ffffff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1.8rem; box-shadow: 0 4px 16px rgba(0,0,0,0.04); margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.2rem; color: #1C2430; display:flex; align-items:center; gap:0.6rem;">
+          <i class="fa-solid fa-store" style="color:#2B70E4;"></i> Canteen Location & Hours
+        </h2>
+        
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.2rem;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #EEF4FF; color: #2B70E4; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fa-solid fa-location-dot"></i>
+          </div>
+          <div>
+            <strong style="display: block; color: #1C2430; font-size: 0.95rem;">Student Main Canteen</strong>
+            <span style="color: #556274; font-size: 0.9rem;">Crescent College, Near Clock Tower</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.2rem;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #EBFBF3; color: #1F8A55; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fa-solid fa-clock"></i>
+          </div>
+          <div>
+            <strong style="display: block; color: #1C2430; font-size: 0.95rem;">Service Hours</strong>
+            <span style="color: #556274; font-size: 0.9rem;">Monday – Saturday: <strong>{{ canteen_hours }}</strong></span>
+            <div style="font-size: 0.82rem; color: #718096; margin-top: 3px;">
+              Breakfast: 8:00 AM – 11:00 AM<br>
+              Lunch & Meals: 11:30 AM – 3:00 PM<br>
+              Snacks & Beverages: 3:00 PM – 5:30 PM
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.2rem;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #FFF4E5; color: #D97706; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fa-solid fa-phone"></i>
+          </div>
+          <div>
+            <strong style="display: block; color: #1C2430; font-size: 0.95rem;">Phone Numbers</strong>
+            <span style="color: #556274; font-size: 0.9rem;">+91 98765 00000 / Ext. 2401</span>
+            <div style="font-size: 0.82rem; color: #718096;">Intercom: #502 (Canteen Desk)</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #F3E8FF; color: #7C3AED; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fa-solid fa-envelope"></i>
+          </div>
+          <div>
+            <strong style="display: block; color: #1C2430; font-size: 0.95rem;">Email Address</strong>
+            <span style="color: #556274; font-size: 0.9rem;">MainCanteen@gmail.com</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ Card -->
+      <div class="panel" style="background: #FAFBFD; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1.5rem;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.8rem; color: #1C2430;"><i class="fa-regular fa-circle-question" style="color:#2B70E4;"></i> Quick Help</h3>
+        <details style="margin-bottom: 0.6rem; cursor: pointer;">
+          <summary style="font-weight: 600; color: #2D3748; font-size: 0.92rem;">How do token numbers work?</summary>
+          <p style="font-size: 0.86rem; color: #64748B; margin-top: 4px; margin-left: 1rem;">
+            When you place an order, a unique daily token number is generated on your screen. When kitchen staff moves your status to "Ready", your token will be called at the pickup counter.
+          </p>
+        </details>
+        <details style="margin-bottom: 0.6rem; cursor: pointer;">
+          <summary style="font-weight: 600; color: #2D3748; font-size: 0.92rem;">Can I pay with Cash?</summary>
+          <p style="font-size: 0.86rem; color: #64748B; margin-top: 4px; margin-left: 1rem;">
+            Yes! You can choose "Cash at Counter" during checkout. Pay at counter when collecting your meal with your token slip.
+          </p>
+        </details>
+        <details style="cursor: pointer;">
+          <summary style="font-weight: 600; color: #2D3748; font-size: 0.92rem;">Can I cancel an order?</summary>
+          <p style="font-size: 0.86rem; color: #64748B; margin-top: 4px; margin-left: 1rem;">
+            You can cancel an order from your "Track Order" or "Order Details" page as long as its status is still "Pending". Once preparation begins, cancellation closes.
+          </p>
+        </details>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive Contact Form -->
+    <div>
+      <div class="panel" style="background: #ffffff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 2rem; box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
+        <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem; color: #1C2430;">
+          <i class="fa-solid fa-paper-plane" style="color:#2B70E4;"></i> Send us a Message
+        </h2>
+        <p style="color: #64748B; font-size: 0.9rem; margin-bottom: 1.5rem;">
+          Fill out the form below and your message will be saved directly into our system.
+        </p>
+
+        <form method="post" action="{{ url_for('main.contact') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label" style="font-weight: 600; font-size: 0.88rem; color: #334155;">Full Name *</label>
+            <div class="input-icon">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" name="name" class="form-control" required placeholder="e.g. Rahul Sharma" value="{{ form.get('name', current_user_name or '') }}">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;" class="mb-3">
+            <div>
+              <label class="form-label" style="font-weight: 600; font-size: 0.88rem; color: #334155;">Email Address *</label>
+              <div class="input-icon">
+                <i class="fa-solid fa-envelope"></i>
+                <input type="email" name="email" class="form-control" required placeholder="rahul@example.com" value="{{ form.get('email', current_user_email or '') }}">
+              </div>
+            </div>
+            <div>
+              <label class="form-label" style="font-weight: 600; font-size: 0.88rem; color: #334155;">Phone Number</label>
+              <div class="input-icon">
+                <i class="fa-solid fa-phone"></i>
+                <input type="tel" name="phone" class="form-control" placeholder="9876543210" value="{{ form.get('phone', '') }}">
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" style="font-weight: 600; font-size: 0.88rem; color: #334155;">Subject *</label>
+            <select name="subject" class="form-select" required>
+              <option value="" disabled {{ 'selected' if not form.get('subject') }}>Select inquiry topic...</option>
+              <option value="General Inquiry" {{ 'selected' if form.get('subject') == 'General Inquiry' }}>General Inquiry</option>
+              <option value="Food Quality & Feedback" {{ 'selected' if form.get('subject') == 'Food Quality & Feedback' }}>Food Quality & Feedback</option>
+              <option value="Order Issue" {{ 'selected' if form.get('subject') == 'Order Issue' }}>Order Issue / Refund</option>
+              <option value="Menu Suggestion" {{ 'selected' if form.get('subject') == 'Menu Suggestion' }}>Menu Suggestion</option>
+              <option value="Catering / Event Request" {{ 'selected' if form.get('subject') == 'Catering / Event Request' }}>Catering / Event Request</option>
+            </select>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" style="font-weight: 600; font-size: 0.88rem; color: #334155;">Your Message *</label>
+            <textarea name="message" class="form-control" rows="5" required placeholder="Type your message, query or feedback here...">{{ form.get('message', '') }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+            <i class="fa-solid fa-paper-plane"></i> Send Message
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

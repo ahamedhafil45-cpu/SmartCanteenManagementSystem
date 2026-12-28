@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workspace | Smart Canteen</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-mark.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/codemirror.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/theme/material-darker.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
+</head>
+<body data-token="{{ token }}">
+<header class="ws-top">
+  <div class="brand"><img src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt=""><strong>Smart Canteen</strong><span>workspace · {{ project }}</span></div>
+  <div class="ws-tabs" id="mobileTabs"><button data-view="preview" class="on">Preview</button><button data-view="code">Code</button></div>
+  <div class="ws-actions">
+    <button id="saveBtn" class="ws-btn primary" title="Ctrl+S"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+    <a class="ws-btn" href="{{ url_for('main.home') }}" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Open site</a>
+  </div>
+</header>
+
+<div class="ws-body" id="wsBody" data-view="preview">
+  <section class="pane preview" id="previewPane">
+    <div class="pane-bar">
+      <button id="pvBack" title="Back"><i class="fa-solid fa-arrow-left"></i></button>
+      <button id="pvFwd" title="Forward"><i class="fa-solid fa-arrow-right"></i></button>
+      <button id="pvReload" title="Reload preview"><i class="fa-solid fa-rotate-right"></i></button>
+      <form id="pvForm" class="urlbar"><i class="fa-solid fa-lock-open"></i><span>localhost</span><input id="pvUrl" value="/" spellcheck="false" aria-label="Preview address"></form>
+      <div class="devices" id="devices">
+        <button data-w="100%" class="on" title="Desktop"><i class="fa-solid fa-desktop"></i></button>
+        <button data-w="768px" title="Tablet"><i class="fa-solid fa-tablet-screen-button"></i></button>
+        <button data-w="390px" title="Phone"><i class="fa-solid fa-mobile-screen"></i></button>
+      </div>
+    </div>
+    <div class="frame-stage" id="stage"><iframe id="pvFrame" src="/" title="Live preview of the website"></iframe></div>
+  </section>
+
+  <div class="divider v" id="divV" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+  <section class="pane code" id="codePane">
+    <div class="code-top" id="codeTop">
+      <aside class="explorer" id="explorer">
+        <div class="pane-bar"><strong>Explorer</strong><span class="grow"></span>
+          <button id="newFile" title="New file"><i class="fa-solid fa-file-circle-plus"></i></button>
+          <button id="newDir" title="New folder"><i class="fa-solid fa-folder-plus"></i></button>
+          <button id="refreshTree" title="Refresh"><i class="fa-solid fa-rotate"></i></button></div>
+        <div class="tree" id="tree" role="tree"></div>
+      </aside>
+      <div class="editor-col">
+        <div class="pane-bar tabs" id="openTabs"><span class="muted">Open a file from the explorer</span></div>
+        <div class="editor-wrap" id="editorWrap"><textarea id="editorArea"></textarea>
+          <div class="placeholder" id="edPlaceholder"><i class="fa-solid fa-code"></i><p>Pick a file on the left.<br>Save with <kbd>Ctrl</kbd>+<kbd>S</kbd>. The preview reloads by itself.</p></div></div>
+      </div>
+    </div>
+    <div class="divider h" id="divH" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+    <div class="terminal" id="terminal">
+      <div class="pane-bar"><strong><i class="fa-solid fa-terminal"></i> Terminal</strong><span class="grow"></span>
+        <button class="chipbtn" data-cmd="python init_db.py --check" data-cwd="backend">DB check</button>
+        <button class="chipbtn" data-cmd="python init_db.py" data-cwd="backend">Reset demo data</button>
+        <button class="chipbtn" data-cmd="python tools/build_assets.py" data-cwd=".">Rebuild assets</button>
+        <button id="clearTerm" title="Clear"><i class="fa-solid fa-broom"></i></button></div>
+      <div class="term-out" id="termOut" tabindex="0"></div>
+      <form class="term-in" id="termForm"><span id="termPrompt">$</span><input id="termInput" autocomplete="off" spellcheck="false" aria-label="Terminal input" placeholder="Type a command, for example: python --version"></form>
+    </div>
+  </section>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/codemirror/codemirror.js') }}"></script>
+{% for m in ['python', 'javascript', 'css', 'xml', 'htmlmixed', 'sql', 'markdown', 'shell'] %}<script src="{{ url_for('static', filename='vendor/codemirror/mode/' ~ m ~ '.js') }}"></script>{% endfor %}
+<script src="{{ url_for('static', filename='vendor/codemirror/addon/matchbrackets.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/addon/closebrackets.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/addon/active-line.js') }}"></script>
+<script src="{{ url_for('static', filename='js/workspace.js') }}"></script>
+</body>
+</html>

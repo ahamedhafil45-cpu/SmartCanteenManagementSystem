@@ -1,0 +1,28 @@
+{# Student food card. Expects: f (food row), cart_qty (dict, optional) #}
+{% set qty = (cart_qty or {}).get(f.food_id, 0) %}
+<article class="food-card {{ 'soldout' if not f.is_available }}" data-food-id="{{ f.food_id }}" data-name="{{ f.food_name | lower }}" data-search="{{ (f.food_name ~ ' ' ~ (f.description or '') ~ ' ' ~ f.category_name) | lower }}">
+  <div class="pic">
+    <img src="{{ url_for('static', filename=f.image or 'images/food/placeholder.svg') }}" alt="{{ f.food_name }}" loading="lazy">
+    <span class="vm {{ '' if f.is_veg else 'non' }}" title="{{ 'Vegetarian' if f.is_veg else 'Non-vegetarian' }}"></span>
+    {% if f.is_featured and f.is_available %}<span class="tag pop"><i class="fa-solid fa-fire"></i> Popular</span>{% endif %}
+    {% if not f.is_available %}<span class="soldout-label">Sold out today</span>{% endif %}
+  </div>
+  <div class="body">
+    <h3>{{ f.food_name }}</h3>
+    <p class="desc clamp-2">{{ f.description }}</p>
+    <div class="meta"><span><i class="fa-regular fa-clock"></i> {{ f.prep_time_min }} min</span><span>{{ f.category_name }}</span></div>
+    <div class="buy">
+      <span class="price">{{ f.price | inr }}</span>
+      {% if f.is_available %}
+      <button class="btn btn-primary btn-sm add-btn" type="button" data-add="{{ f.food_id }}" {{ 'hidden' if qty }}><i class="fa-solid fa-plus"></i> Add</button>
+      <span class="qty" data-qty-for="{{ f.food_id }}" {{ '' if qty else 'hidden' }}>
+        <button type="button" data-step="-1" aria-label="Remove one {{ f.food_name }}">&minus;</button>
+        <span class="n">{{ qty }}</span>
+        <button type="button" data-step="1" aria-label="Add one {{ f.food_name }}">+</button>
+      </span>
+      {% else %}
+      <button class="btn btn-outline-dark btn-sm" disabled>Unavailable</button>
+      {% endif %}
+    </div>
+  </div>
+</article>

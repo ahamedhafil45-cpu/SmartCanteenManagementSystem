@@ -1,0 +1,94 @@
+{% extends "layout_app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+{% set h = now.hour %}
+<div class="page-head">
+  <div><h1>Good {{ 'morning' if h < 12 else ('afternoon' if h < 17 else 'evening') }}, {{ current_user_name.split()[0] }}</h1>
+    <p>{{ 'The canteen is open. What are you having today?' if canteen_is_open else 'The canteen is closed right now. You can still place an order for the next opening.' }}</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('student.menu') }}"><i class="fa-solid fa-bowl-food"></i> Order food</a></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="ico amber"><i class="fa-solid fa-fire-burner"></i></div><div><div class="label">Active orders</div><div class="value">{{ stats.active|int }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="ico blue"><i class="fa-solid fa-receipt"></i></div><div><div class="label">Orders placed</div><div class="value">{{ stats.orders_total }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="ico green"><i class="fa-solid fa-indian-rupee-sign"></i></div><div><div class="label">Total spent</div><div class="value">{{ stats.spent | inr }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><a class="kpi text-decoration-none" href="{{ url_for('cart.view_cart') }}"><div class="ico red"><i class="fa-solid fa-cart-shopping"></i></div><div><div class="label">Items in cart</div><div class="value">{{ cart_total_items }}</div></div></a></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="panel mb-4">
+      <div class="panel-head"><h2>Live orders</h2><a href="{{ url_for('orders.history') }}" class="small fw-semibold">All orders</a></div>
+      {% if active_orders %}
+        {% for o in active_orders %}
+        <div class="order-card">
+          <div class="token-chip"><div><small>TOKEN</small><b>{{ o.token_no }}</b></div></div>
+          <div class="min-w-0">
+            <div class="d-flex gap-2 align-items-center flex-wrap"><strong>{{ o.order_code }}</strong><span class="status st-{{ o.status }}">{{ o.status }}</span></div>
+            <div class="meta clamp-1">{{ o.summary }}</div>
+            <div class="meta">{% if o.status == 'Ready' %}<b class="up">Ready. Show your token at the counter.</b>{% elif o.eta %}About {{ o.eta }} min to go{% endif %}</div>
+          </div>
+          <div class="actions"><a class="btn btn-primary btn-sm" href="{{ url_for('orders.track', order_id=o.order_id) }}"><i class="fa-solid fa-location-dot"></i> Track</a></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty py-4"><i class="fa-solid fa-mug-hot"></i><h3>No orders cooking right now</h3><p>Hungry? Your next order will show up here with live status.</p><a class="btn btn-primary" href="{{ url_for('student.menu') }}">Browse the menu</a></div>
+      {% endif %}
+    </div>
+
+    <div class="panel flush">
+      <div class="panel-head"><h2>Recent orders</h2></div>
+      {% if recent_orders %}
+      <div class="table-responsive"><table class="table-x">
+        <thead><tr><th>Order</th><th>Items</th><th>Placed</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for o in recent_orders %}
+          <tr><td><strong>{{ o.order_code }}</strong></td><td class="clamp-1" style="max-width:200px">{{ o.summary }}</td><td class="nw">{{ o.created_at | dt }}</td><td class="num nw">{{ o.total | inr }}</td>
+            <td><span class="status st-{{ o.status }}">{{ o.status }}</span></td>
+            <td class="text-end nw"><a class="btn btn-soft btn-sm" href="{{ url_for('orders.detail', order_id=o.order_id) }}">View</a></td></tr>
+        {% endfor %}</tbody></table></div>
+      {% else %}<div class="empty py-4"><p class="mb-0">Your past orders will appear here.</p></div>{% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    {% if favourites %}
+    <div class="panel mb-4">
+      <div class="panel-head"><h2>Order again</h2><span class="sub">Your most ordered</span></div>
+      <ul class="mini-list">{% for f in favourites %}
+        <li><img class="thumb" src="{{ url_for('static', filename=f.image or 'images/food/placeholder.svg') }}" alt="">
+          <div class="grow"><strong class="d-block clamp-1">{{ f.food_name }}</strong><small class="text-muted">{{ f.price | inr }} · ordered {{ f.times|int }}×</small></div>
+          <button class="btn btn-soft btn-sm" data-quick-add="{{ f.food_id }}" type="button"><i class="fa-solid fa-plus"></i></button></li>
+      {% endfor %}</ul>
+    </div>
+    {% endif %}
+    <div class="panel mb-4">
+      <div class="panel-head"><h2>Today's picks</h2></div>
+      <ul class="mini-list">{% for f in picks %}
+        <li><img class="thumb" src="{{ url_for('static', filename=f.image or 'images/food/placeholder.svg') }}" alt="">
+          <div class="grow"><strong class="d-block clamp-1">{{ f.food_name }}</strong><small class="text-muted">{{ f.price | inr }} · {{ f.prep_time_min }} min</small></div>
+          <button class="btn btn-soft btn-sm" data-quick-add="{{ f.food_id }}" type="button"><i class="fa-solid fa-plus"></i></button></li>
+      {% endfor %}</ul>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Browse by category</h2></div>
+      <div class="d-grid gap-2">{% for c in categories %}
+        <a class="cat-tile" href="{{ url_for('student.menu', category=c.category_id) }}"><span class="ci"><i class="fa-solid {{ c.icon }}"></i></span><span><strong class="d-block">{{ c.category_name }}</strong><small>{{ c.item_count }} items</small></span></a>
+      {% endfor %}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.querySelectorAll("[data-quick-add]").forEach(function (b) {
+  b.addEventListener("click", async function () {
+    b.disabled = true;
+    const d = await SC.post("/cart/add", { food_id: b.dataset.quickAdd, quantity: 1 });
+    b.disabled = false;
+    SC.toast(d.message || "Could not add.", d.ok ? "success" : "danger");
+    if (d.ok) { document.querySelectorAll(".cart-count").forEach(function (c) { c.textContent = d.cart_count; c.dataset.count = d.cart_count; }); }
+  });
+});
+</script>
+{% endblock %}

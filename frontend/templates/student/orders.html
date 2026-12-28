@@ -1,0 +1,48 @@
+{% extends "layout_app.html" %}
+{% block title %}Order history{% endblock %}
+{% block page_title %}Order history{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Order history</h1><p>Every order you have placed, newest first.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('student.menu') }}"><i class="fa-solid fa-plus"></i> New order</a></div></div>
+<form class="toolbar" method="get">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="search input-icon"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" type="search" name="q" id="historySearch" value="{{ q }}" placeholder="Search by order number or dish (instant live filter)..." aria-label="Search orders" autocomplete="off"></div>
+  <button class="btn btn-dark" type="submit">Search</button>
+</form>
+<div class="chips scroll mb-3">{% for f in filters %}<a class="chip {{ 'active' if status == f }}" href="{{ url_for('orders.history', status=f, q=q or None) }}">{{ f }}</a>{% endfor %}</div>
+
+{% if orders %}
+  {% for o in orders %}
+  <div class="order-card">
+    <div class="token-chip"><div><small>TOKEN</small><b>{{ o.token_no }}</b></div></div>
+    <div style="min-width:0">
+      <div class="d-flex gap-2 align-items-center flex-wrap"><strong>{{ o.order_code }}</strong><span class="status st-{{ o.status }}">{{ o.status }}</span></div>
+      <div class="meta clamp-2">{{ o.summary }}</div>
+      <div class="meta">{{ o.created_at | dt }} · {{ o.payment_method }} · <b class="text-dark">{{ o.total | inr }}</b></div>
+    </div>
+    <div class="actions">
+      {% if o.status in ('Pending', 'Preparing', 'Ready') %}<a class="btn btn-primary btn-sm" href="{{ url_for('orders.track', order_id=o.order_id) }}"><i class="fa-solid fa-location-dot"></i> Track</a>{% endif %}
+      <a class="btn btn-soft btn-sm" href="{{ url_for('orders.detail', order_id=o.order_id) }}">Details</a>
+      <form method="post" action="{{ url_for('orders.reorder', order_id=o.order_id) }}">{% include 'partials/csrf.html' %}<button class="btn btn-outline-dark btn-sm" type="submit"><i class="fa-solid fa-rotate-right"></i> Reorder</button></form>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="panel empty"><i class="fa-solid fa-receipt"></i><h3>No orders {{ 'found' if (q or status != 'All') else 'yet' }}</h3><p>{{ 'Try another filter.' if (q or status != 'All') else 'When you place an order it will show up here.' }}</p><a class="btn btn-primary" href="{{ url_for('student.menu') }}">Order food</a></div>
+{% endif %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  const input = document.getElementById("historySearch");
+  if (!input) return;
+  input.addEventListener("input", function() {
+    const q = this.value.trim().toLowerCase();
+    document.querySelectorAll(".order-card").forEach(card => {
+      card.style.display = card.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+})();
+</script>
+{% endblock %}
+{% endblock %}

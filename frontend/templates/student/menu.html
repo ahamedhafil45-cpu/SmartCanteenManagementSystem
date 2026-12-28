@@ -1,0 +1,76 @@
+{% extends "layout_app.html" %}
+{% block title %}Food menu{% endblock %}
+{% block page_title %}Food menu{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Food menu</h1><p>{{ foods|length }} item{{ '' if foods|length == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}. Add what you like and check out when ready.</p></div></div>
+
+<form class="toolbar" method="get" id="menuForm">
+  {% if category_id %}<input type="hidden" name="category" value="{{ category_id }}">{% endif %}
+  <div class="search input-icon"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" type="search" name="q" id="menuSearch" value="{{ q }}" placeholder="Search dishes, e.g. dosa, biryani, coffee..." aria-label="Search menu" autocomplete="off"></div>
+  <div class="segmented" role="group" aria-label="Diet filter">
+    {% for key, label in [('', 'All'), ('veg', 'Veg'), ('nonveg', 'Non-veg')] %}
+    <a class="{{ 'active' if diet == key }}" href="{{ url_for('student.menu', q=q or None, category=category_id, diet=key or None, sort=sort) }}">{% if key %}<span class="vm {{ 'non' if key == 'nonveg' }}" style="width:14px;height:14px"></span>{% endif %}{{ label }}</a>
+    {% endfor %}
+  </div>
+  <select class="form-select" name="sort" style="width:auto" aria-label="Sort" onchange="this.form.submit()">
+    {% for key, label in [('popular', 'Most popular'), ('price_low', 'Price: low to high'), ('price_high', 'Price: high to low'), ('quick', 'Quickest to prepare'), ('name', 'Name A to Z')] %}
+    <option value="{{ key }}" {{ 'selected' if sort == key }}>{{ label }}</option>{% endfor %}
+  </select>
+  {% if diet %}<input type="hidden" name="diet" value="{{ diet }}">{% endif %}
+  <button class="btn btn-dark" type="submit">Search</button>
+</form>
+
+<div class="chips scroll mb-4">
+  <a class="chip {{ 'active' if not category_id }}" href="{{ url_for('student.menu', q=q or None, diet=diet or None, sort=sort) }}"><i class="fa-solid fa-border-all"></i> All</a>
+  {% for c in categories %}
+  <a class="chip {{ 'active' if category_id == c.category_id }}" href="{{ url_for('student.menu', category=c.category_id, q=q or None, diet=diet or None, sort=sort) }}"><i class="fa-solid {{ c.icon }}"></i> {{ c.category_name }}</a>
+  {% endfor %}
+</div>
+
+{% if foods %}
+<div class="food-grid">{% for f in foods %}{% include 'partials/food_card.html' %}{% endfor %}</div>
+{% else %}
+<div class="panel empty"><i class="fa-solid fa-magnifying-glass"></i><h3>Nothing matches that search</h3><p>Try a different word, or clear the filters.</p><a class="btn btn-primary" href="{{ url_for('student.menu') }}">Show the full menu</a></div>
+{% endif %}
+
+<div class="cart-bar {{ 'show' if cart_count }}" id="cartBar">
+  <div class="sum"><strong data-bar-count>{{ cart_count }} {{ 'item' if cart_count == 1 else 'items' }}</strong><small data-bar-total>in your cart</small></div>
+  <a class="btn btn-primary" href="{{ url_for('cart.view_cart') }}">View cart <i class="fa-solid fa-arrow-right"></i></a>
+</div>
+
+{% block extra_scripts %}
+<script>
+(function() {
+  const input = document.getElementById("menuSearch");
+  const grid = document.querySelector(".food-grid");
+  if (!input || !grid) return;
+
+  const cards = grid.querySelectorAll(".food-card");
+  let emptyMsg = document.getElementById("liveSearchEmpty");
+  if (!emptyMsg) {
+    emptyMsg = document.createElement("div");
+    emptyMsg.id = "liveSearchEmpty";
+    emptyMsg.className = "panel empty w-100 my-3";
+    emptyMsg.style.display = "none";
+    emptyMsg.innerHTML = '<i class="fa-solid fa-magnifying-glass" style="font-size:2rem;color:#94a3b8;margin-bottom:0.5rem"></i><h3>No dishes found</h3><p>Try searching for something else like dosa, biryani, coffee, or burger.</p>';
+    grid.parentNode.insertBefore(emptyMsg, grid.nextSibling);
+  }
+
+  function doLiveSearch() {
+    const query = input.value.trim().toLowerCase();
+    let visibleCount = 0;
+    cards.forEach(card => {
+      const searchData = (card.dataset.search || card.dataset.name || "").toLowerCase();
+      const match = !query || searchData.includes(query);
+      card.style.display = match ? "" : "none";
+      if (match) visibleCount++;
+    });
+    emptyMsg.style.display = (visibleCount === 0 && cards.length > 0) ? "block" : "none";
+  }
+
+  input.addEventListener("input", doLiveSearch);
+  input.addEventListener("keyup", doLiveSearch);
+})();
+</script>
+{% endblock %}
+{% endblock %}

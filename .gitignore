@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+backend/.env
+backend/.workspace_token
+frontend/static/uploads/*
+!frontend/static/uploads/.gitkeep
+.idea/
+.vscode/

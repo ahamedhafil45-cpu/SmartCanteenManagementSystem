@@ -1,0 +1,17 @@
+{% extends "layout_public.html" %}
+{% block title %}Database not reachable{% endblock %}
+{% block content %}
+<div class="wrap py-5" style="max-width:720px">
+  <div class="panel">
+    <h1 class="h3"><i class="fa-solid fa-database text-warning"></i> The website can't reach MySQL</h1>
+    <p class="text-muted">The pages need the <code>smart_canteen</code> database. Check these three things:</p>
+    <ol>
+      <li>MySQL is running (start the MySQL service, or open MySQL Workbench).</li>
+      <li><code>backend/.env</code> has your real <code>MYSQL_USER</code> and <code>MYSQL_PASSWORD</code> (copy <code>.env.example</code> to <code>.env</code>).</li>
+      <li>The existing tables match the app. In the <code>backend</code> folder run <code>python init_db.py --check</code> to verify them. This check does not change data.</li>
+    </ol>
+    <p class="mb-0"><a class="btn btn-primary" href="">Try again</a></p>
+    {% if detail %}<details class="mt-3"><summary class="text-muted small">Technical detail</summary><pre class="small mt-2 mb-0">{{ detail }}</pre></details>{% endif %}
+  </div>
+</div>
+{% endblock %}

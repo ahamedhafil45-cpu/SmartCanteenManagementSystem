@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block body %}
+{% set ep = request.endpoint or '' %}
+{% set is_admin = current_user_role == 'admin' %}
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a class="sidebar-brand" href="{{ url_for('admin.dashboard') if is_admin else url_for('student.dashboard') }}">
+      <img src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt="">
+      <span><strong>Smart Canteen</strong><small>{{ 'Admin console' if is_admin else 'Student portal' }}</small></span>
+    </a>
+    <nav class="side-nav">
+      {% if is_admin %}
+        <div class="side-section">Overview</div>
+        <a class="side-link {{ 'active' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-gauge-high"></i>Dashboard</a>
+        <a class="side-link {{ 'active' if ep.startswith('admin_orders') }}" href="{{ url_for('admin_orders.orders') }}"><i class="fa-solid fa-receipt"></i>Student orders</a>
+        <a class="side-link {{ 'active' if ep.startswith('admin_reports') }}" href="{{ url_for('admin_reports.daily') }}"><i class="fa-solid fa-chart-line"></i>Daily sales report</a>
+        <div class="side-section">Menu</div>
+        <a class="side-link {{ 'active' if ep == 'admin_foods.foods' }}" href="{{ url_for('admin_foods.foods') }}"><i class="fa-solid fa-utensils"></i>Food items</a>
+        <a class="side-link {{ 'active' if ep == 'admin_foods.food_add' }}" href="{{ url_for('admin_foods.food_add') }}"><i class="fa-solid fa-plus-circle"></i>Add food item</a>
+        <a class="side-link {{ 'active' if ep.startswith('admin_foods.categor') }}" href="{{ url_for('admin_foods.categories') }}"><i class="fa-solid fa-layer-group"></i>Categories</a>
+        <div class="side-section">Support & Account</div>
+        <a class="side-link {{ 'active' if ep == 'admin.database_explorer' }}" href="{{ url_for('admin.database_explorer') }}"><i class="fa-solid fa-database"></i>MySQL database</a>
+        <a class="side-link {{ 'active' if ep == 'admin.messages' }}" href="{{ url_for('admin.messages') }}"><i class="fa-solid fa-envelope"></i>Contact messages</a>
+        <a class="side-link {{ 'active' if ep in ('auth.profile', 'auth.change_password') }}" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-user"></i>Profile</a>
+        <a class="side-link" href="{{ url_for('main.home') }}"><i class="fa-solid fa-globe"></i>View website</a>
+        {% if workspace_enabled %}<a class="side-link" href="{{ url_for('workspace.index') }}" target="_blank" rel="noopener"><i class="fa-solid fa-code"></i>Dev workspace</a>{% endif %}
+      {% else %}
+        <div class="side-section">Order food</div>
+        <a class="side-link {{ 'active' if ep == 'student.dashboard' }}" href="{{ url_for('student.dashboard') }}"><i class="fa-solid fa-house"></i>Dashboard</a>
+        <a class="side-link {{ 'active' if ep == 'student.menu' }}" href="{{ url_for('student.menu') }}"><i class="fa-solid fa-bowl-food"></i>Food menu</a>
+        <a class="side-link {{ 'active' if ep == 'orders.customer_order' }}" href="{{ url_for('orders.customer_order') }}"><i class="fa-solid fa-bag-shopping"></i>Customer order page</a>
+        <a class="side-link {{ 'active' if ep.startswith('cart.') or ep == 'orders.checkout' }}" href="{{ url_for('cart.view_cart') }}"><i class="fa-solid fa-cart-shopping"></i>My cart<span class="count cart-count-side" data-count="{{ cart_count }}" {{ 'hidden' if not cart_count }}>{{ cart_count }}</span></a>
+        <div class="side-section">My orders</div>
+        <a class="side-link {{ 'active' if ep in ('orders.track', 'orders.track_latest') }}" href="{{ url_for('orders.track_latest') }}"><i class="fa-solid fa-location-dot"></i>Track order</a>
+        <a class="side-link {{ 'active' if ep in ('orders.history', 'orders.detail', 'orders.confirmation') }}" href="{{ url_for('orders.history') }}"><i class="fa-solid fa-clock-rotate-left"></i>Order history</a>
+        <div class="side-section">Support & Account</div>
+        <a class="side-link {{ 'active' if ep == 'main.contact' }}" href="{{ url_for('main.contact') }}"><i class="fa-solid fa-headset"></i>Contact support</a>
+        <a class="side-link {{ 'active' if ep in ('auth.profile', 'auth.change_password') }}" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-user"></i>Profile</a>
+        <a class="side-link" href="{{ url_for('main.home') }}"><i class="fa-solid fa-globe"></i>Home page</a>
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      <div class="avatar">{{ (current_user_name or 'U')[0] | upper }}</div>
+      <div class="who"><strong>{{ current_user_name }}</strong><small>{{ 'Administrator' if is_admin else 'Student' }}</small></div>
+      <a class="logout" href="{{ url_for('auth.logout') }}" title="Log out" aria-label="Log out"><i class="fa-solid fa-right-from-bracket"></i></a>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+      <div class="title">{% block page_title %}Dashboard{% endblock %}</div>
+      <div class="spacer"></div>
+      <span class="open-pill {{ '' if canteen_is_open else 'closed' }}">{{ 'Open · ' ~ canteen_hours if canteen_is_open else 'Closed · opens 8:00 AM' }}</span>
+      {% if not is_admin %}
+      <a class="cart-btn" href="{{ url_for('cart.view_cart') }}" aria-label="Cart"><i class="fa-solid fa-cart-shopping"></i><span class="cart-badge cart-count" data-count="{{ cart_count }}">{{ cart_count }}</span></a>
+      {% endif %}
+    </header>
+    <main class="page">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

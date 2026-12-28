@@ -1,0 +1,39 @@
+{% extends "layout_app.html" %}
+{% block title %}Categories{% endblock %}
+{% block page_title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Food categories</h1><p>Group the menu so students find dishes faster.</p></div>
+  <div class="page-actions"><a class="btn btn-outline-dark" href="{{ url_for('admin_foods.foods') }}"><i class="fa-solid fa-utensils"></i> Food items</a></div></div>
+<div class="row g-4">
+  <div class="col-lg-4"><form class="panel" method="post">{% include 'partials/csrf.html' %}
+    <div class="panel-head"><h2>New category</h2></div>
+    <div class="mb-3"><label class="form-label" for="category_name">Name</label><input class="form-control" id="category_name" name="category_name" maxlength="60" required></div>
+    <div class="mb-3"><label class="form-label" for="description">Description</label><input class="form-control" id="description" name="description" maxlength="255"></div>
+    <div class="mb-3"><label class="form-label" for="icon">Icon</label><select class="form-select" id="icon" name="icon">{% for v, l in icons %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-plus"></i> Add category</button></form></div>
+  <div class="col-lg-8"><div class="panel flush">
+    <table class="table-x"><thead><tr><th>Category</th><th>Description</th><th class="num">Items</th><th class="text-end">Actions</th></tr></thead><tbody>
+    {% for c in categories %}<tr>
+      <td><div class="cell-with-img"><span class="cat-tile p-0 border-0 bg-transparent"><span class="ci"><i class="fa-solid {{ c.icon }}"></i></span></span><strong>{{ c.category_name }}</strong></div></td>
+      <td class="text-muted">{{ c.description or '' }}</td><td class="num">{{ c.item_count }}</td>
+      <td class="text-end"><div class="d-flex gap-1 justify-content-end">
+        <button class="btn btn-soft btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#editModal" data-id="{{ c.category_id }}" data-name="{{ c.category_name }}" data-desc="{{ c.description or '' }}" data-icon="{{ c.icon }}"><i class="fa-solid fa-pen"></i> Edit</button>
+        <form method="post" action="{{ url_for('admin_foods.category_delete', category_id=c.category_id) }}" data-confirm="Delete the category {{ c.category_name }}?">{% include 'partials/csrf.html' %}<button class="btn btn-danger-soft btn-sm" type="submit" aria-label="Delete {{ c.category_name }}"><i class="fa-regular fa-trash-can"></i></button></form></div></td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" id="editForm">{% include 'partials/csrf.html' %}
+  <div class="modal-header border-0"><h2 class="modal-title h5">Edit category</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><div class="mb-3"><label class="form-label" for="e_name">Name</label><input class="form-control" id="e_name" name="category_name" maxlength="60" required></div>
+    <div class="mb-3"><label class="form-label" for="e_desc">Description</label><input class="form-control" id="e_desc" name="description" maxlength="255"></div>
+    <div><label class="form-label" for="e_icon">Icon</label><select class="form-select" id="e_icon" name="icon">{% for v, l in icons %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div></div>
+  <div class="modal-footer border-0"><button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save changes</button></div></form></div></div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById("editModal").addEventListener("show.bs.modal", function (e) {
+  const b = e.relatedTarget;
+  document.getElementById("editForm").action = "{{ url_for('admin_foods.categories') }}/" + b.dataset.id + "/edit";
+  document.getElementById("e_name").value = b.dataset.name; document.getElementById("e_desc").value = b.dataset.desc; document.getElementById("e_icon").value = b.dataset.icon;
+});
+</script>
+{% endblock %}

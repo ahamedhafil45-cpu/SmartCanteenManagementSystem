@@ -1,0 +1,125 @@
+{% extends "layout_public.html" %}
+{% block title %}Order food online{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Order lunch before the bell rings.</h1>
+      <p class="lead">Pick your food from the live menu, pay online, and collect it with a token number. No more standing in the queue.</p>
+      <div class="d-flex gap-2 flex-wrap">
+        {% if current_user_role == 'student' %}
+          <a class="btn btn-primary btn-lg" href="{{ url_for('orders.customer_order') }}"><i class="fa-solid fa-utensils"></i> Order now</a>
+          <a class="btn btn-outline-dark btn-lg" href="{{ url_for('student.menu') }}"><i class="fa-solid fa-bowl-food"></i> Food menu</a>
+        {% else %}
+          <a class="btn btn-primary btn-lg" href="{{ url_for('orders.customer_order') }}"><i class="fa-solid fa-utensils"></i> Order now</a>
+          <a class="btn btn-outline-dark btn-lg" href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="btn btn-outline-dark btn-lg" href="{{ url_for('main.contact') }}"><i class="fa-solid fa-headset"></i> Contact us</a>
+        {% endif %}
+      </div>
+      <div class="facts">
+        <span><b>{{ menu_count }}</b> dishes on today's menu</span>
+        {% if orders_today %}<span><b>{{ orders_today }}</b> orders served today</span>{% endif %}
+        <span><span class="open-pill {{ '' if canteen_is_open else 'closed' }}">{{ 'Open now' if canteen_is_open else 'Closed' }}</span> {{ canteen_hours }}</span>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="disc"></div>
+      <div class="dish d1"><img src="{{ url_for('static', filename='images/food/masala-dosa.svg') }}" alt=""></div>
+      <div class="dish d2"><img src="{{ url_for('static', filename='images/food/filter-coffee.svg') }}" alt=""></div>
+      <div class="slip drop">
+        <div class="top"><span class="lbl">Token</span><span class="code">SC10231</span></div>
+        <div class="token">27</div>
+        <div class="perf"></div>
+        <div class="inner">
+          <ul><li><span>Masala Dosa</span><span>×1</span></li><li><span>Filter Coffee</span><span>×2</span></li></ul>
+          <span class="slip-status"><i class="fa-solid fa-bell"></i> Ready for pickup</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="categories">
+  <div class="wrap">
+    <h2>What are you hungry for?</h2>
+    <p class="intro">Six categories, from South Indian breakfast to desserts.</p>
+    <div class="row g-3">
+      {% for c in categories %}
+      <div class="col-6 col-md-4 col-lg-2">
+        <a class="cat-tile h-100" href="{{ url_for('student.menu', category=c.category_id) }}">
+          <span class="ci"><i class="fa-solid {{ c.icon }}"></i></span>
+          <span><strong class="d-block">{{ c.category_name }}</strong><small>{{ c.item_count }} items</small></span>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="menu">
+  <div class="wrap">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+      <div><h2>Popular today</h2><p class="intro mb-0">What other students are ordering right now.</p></div>
+      <a class="btn btn-outline-dark" href="{{ url_for('student.menu') }}">See the full menu</a>
+    </div>
+    <div class="food-grid">
+      {% for f in featured %}
+      <article class="food-card">
+        <div class="pic">
+          <img src="{{ url_for('static', filename=f.image or 'images/food/placeholder.svg') }}" alt="{{ f.food_name }}" loading="lazy">
+          <span class="vm {{ '' if f.is_veg else 'non' }}"></span>
+        </div>
+        <div class="body">
+          <h3>{{ f.food_name }}</h3>
+          <p class="desc clamp-2">{{ f.description }}</p>
+          <div class="buy"><span class="price">{{ f.price | inr }}</span>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('student.menu', q=f.food_name) }}"><i class="fa-solid fa-plus"></i> Order</a></div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <h2>Three steps from hungry to fed</h2>
+    <p class="intro">Order in under a minute and walk in only when your food is ready.</p>
+    <div class="how">
+      <div class="s"><div class="n">1</div><h3>Choose your food</h3><p>Browse the menu, filter by veg or category, and add items to your cart.</p></div>
+      <div class="s"><div class="n">2</div><h3>Pay online or at the counter</h3><p>Use UPI or a card, or choose cash and pay when you collect.</p></div>
+      <div class="s"><div class="n">3</div><h3>Collect with your token</h3><p>Track the order live. When it shows Ready, show your token number at the counter.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section pt-0">
+  <div class="wrap two-col">
+    <div class="role-card students">
+      <h3>For students</h3>
+      <ul>
+        <li><i class="fa-solid fa-circle-check"></i>Live order tracking from placed to ready</li>
+        <li><i class="fa-solid fa-circle-check"></i>Reorder a past meal in one tap</li>
+        <li><i class="fa-solid fa-circle-check"></i>Pick a pickup time that fits your break</li>
+      </ul>
+    </div>
+    <div class="role-card staff">
+      <h3>For canteen staff</h3>
+      <ul>
+        <li><i class="fa-solid fa-circle-check"></i>One queue for every student order</li>
+        <li><i class="fa-solid fa-circle-check"></i>Mark dishes sold out in a single click</li>
+        <li><i class="fa-solid fa-circle-check"></i>Daily sales report with CSV download</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section pt-0">
+  <div class="wrap">
+    <div class="cta-band">
+      <div><h2>Skip the queue today.</h2><p>Create your student account and place your first order.</p></div>
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') if not current_user_role else url_for('student.menu') }}">{{ 'Create account' if not current_user_role else 'Open the menu' }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "layout_app.html" %}
+{% block title %}Admin dashboard{% endblock %}
+{% block page_title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Today at the canteen</h1><p>{{ today.strftime('%A, %d %B %Y') }}</p></div>
+  <div class="page-actions"><a class="btn btn-outline-dark" href="{{ url_for('admin_reports.daily') }}"><i class="fa-solid fa-chart-line"></i> Sales report</a><a class="btn btn-primary" href="{{ url_for('admin_foods.food_add') }}"><i class="fa-solid fa-plus"></i> Add food item</a></div></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="ico green"><i class="fa-solid fa-indian-rupee-sign"></i></div><div><div class="label">Sales today</div><div class="value">{{ summary.revenue | inr }}</div>
+    <div class="note">{% if summary.change_pct is none %}No sales yesterday{% else %}<span class="{{ 'up' if summary.change_pct >= 0 else 'down' }}"><i class="fa-solid fa-arrow-{{ 'up' if summary.change_pct >= 0 else 'down' }}"></i> {{ summary.change_pct | abs }}%</span> vs yesterday{% endif %}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="ico blue"><i class="fa-solid fa-receipt"></i></div><div><div class="label">Orders today</div><div class="value">{{ summary.orders }}</div><div class="note">Avg {{ summary.avg_order | inr }} · {{ summary.cancelled }} cancelled</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><a class="kpi text-decoration-none" href="{{ url_for('admin_orders.orders') }}"><div class="ico amber"><i class="fa-solid fa-fire-burner"></i></div><div><div class="label">In the queue</div><div class="value">{{ counts.Active }}</div><div class="note">{{ counts.get('Pending', 0) }} new · {{ counts.get('Preparing', 0) }} cooking · {{ counts.get('Ready', 0) }} ready</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="kpi text-decoration-none" href="{{ url_for('admin_foods.foods') }}"><div class="ico teal"><i class="fa-solid fa-utensils"></i></div><div><div class="label">Menu items live</div><div class="value">{{ menu_available }}<span class="fs-6 text-muted"> / {{ menu_total }}</span></div><div class="note">{{ students }} registered students</div></div></a></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="panel flush">
+      <div class="panel-head"><h2>Live order queue</h2><a class="small fw-semibold" href="{{ url_for('admin_orders.orders') }}">Manage all</a></div>
+      {% if queue %}
+      <div class="table-responsive"><table class="table-x mt-3"><thead><tr><th>Token</th><th>Student</th><th>Items</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
+        {% for o in queue %}<tr>
+          <td><strong class="display fs-5">#{{ o.token_no }}</strong><div class="text-muted small">{{ o.created_at | tm }}</div></td>
+          <td>{{ o.full_name }}<div class="text-muted small">{{ o.student_id }}</div></td>
+          <td style="max-width:240px"><div class="clamp-2">{{ o.summary }}</div></td>
+          <td class="num">{{ o.total | inr }}</td>
+          <td><span class="status st-{{ o.status }}">{{ o.status }}</span></td>
+          <td class="text-end"><form method="post" action="{{ url_for('admin_orders.order_status', order_id=o.order_id) }}" class="d-inline">{% include 'partials/csrf.html' %}<input type="hidden" name="action" value="next"><button class="btn btn-primary btn-sm" type="submit">{{ {'Pending': 'Start preparing', 'Preparing': 'Mark ready', 'Ready': 'Hand over'}[o.status] }}</button></form></td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<div class="empty"><i class="fa-solid fa-circle-check"></i><h3>The queue is clear</h3><p class="mb-0">New student orders will show up here.</p></div>{% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Top sellers</h2><span class="sub">Last 7 days</span></div>
+      {% if top_items %}<ul class="mini-list">{% for t in top_items %}
+        <li><span class="rank">{{ loop.index }}</span><img class="thumb" src="{{ url_for('static', filename=t.image or 'images/food/placeholder.svg') }}" alt=""><div class="grow"><strong class="clamp-1 d-block">{{ t.food_name }}</strong><small class="text-muted">{{ t.qty|int }} sold</small></div><b>{{ t.revenue | inr }}</b></li>{% endfor %}</ul>
+      {% else %}<p class="text-muted">No sales yet.</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6"><div class="panel"><div class="panel-head"><h2>Sales, last 7 days</h2><span class="sub">Revenue in ₹</span></div><div class="chart-box"><canvas id="weekChart"></canvas></div></div></div>
+  <div class="col-lg-3"><div class="panel"><div class="panel-head"><h2>Orders by hour</h2></div><div class="chart-box"><canvas id="hourChart"></canvas></div></div></div>
+  <div class="col-lg-3"><div class="panel"><div class="panel-head"><h2>By category</h2></div><div class="chart-box"><canvas id="catChart"></canvas></div></div></div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+Chart.defaults.font.family = "Figtree, system-ui, sans-serif"; Chart.defaults.color = "#587076";
+const series = {{ series | map(attribute='label') | list | tojson }}, rev = {{ series | map(attribute='revenue') | list | tojson }};
+new Chart(document.getElementById("weekChart"), { type: "bar", data: { labels: series, datasets: [{ data: rev, backgroundColor: "#F4A51C", borderRadius: 8, maxBarThickness: 44 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => " ₹" + c.parsed.y.toLocaleString("en-IN") } } }, scales: { y: { beginAtZero: true, grid: { color: "#E8EEEC" }, ticks: { callback: v => "₹" + v } }, x: { grid: { display: false } } } } });
+new Chart(document.getElementById("hourChart"), { type: "line", data: { labels: {{ hourly | map(attribute='hour') | list | tojson }}, datasets: [{ data: {{ hourly | map(attribute='orders') | list | tojson }}, borderColor: "#1F5A61", backgroundColor: "rgba(31,90,97,.12)", fill: true, tension: .35, pointRadius: 2 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#E8EEEC" } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 4 } } } } });
+const cats = {{ categories | map(attribute='category') | list | tojson }}, cv = {{ categories | map(attribute='revenue') | map('float') | list | tojson }};
+new Chart(document.getElementById("catChart"), { type: "doughnut", data: { labels: cats, datasets: [{ data: cv, backgroundColor: ["#F4A51C", "#1F5A61", "#1F8A55", "#D4402B", "#2B6FD6", "#8AA7AB"], borderWidth: 2 }] },
+  options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } } } } });
+</script>
+{% endblock %}

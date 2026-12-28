@@ -1,0 +1,78 @@
+{% extends "layout_app.html" %}
+{% block title %}Track order{% endblock %}
+{% block page_title %}Order tracking{% endblock %}
+{% block content %}
+{% set icons = {'Pending': 'fa-receipt', 'Preparing': 'fa-fire-burner', 'Ready': 'fa-bell-concierge', 'Completed': 'fa-bag-shopping'} %}
+{% set labels = {'Pending': 'Order placed', 'Preparing': 'Being prepared', 'Ready': 'Ready for pickup', 'Completed': 'Collected'} %}
+<div class="page-head"><div><h1>Track order {{ order.order_code }}</h1><p>This page updates by itself every few seconds.</p></div>
+  <div class="page-actions"><a class="btn btn-outline-dark" href="{{ url_for('orders.detail', order_id=order.order_id) }}">Order details</a><a class="btn btn-outline-dark" href="{{ url_for('orders.history') }}">All orders</a></div></div>
+
+<div id="banner" class="track-banner mb-4"></div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel mb-4">
+      <div class="tracker" id="tracker">
+        {% for s in flow %}
+        <div class="t-step" data-step="{{ s }}"><div class="dot"><i class="fa-solid {{ icons[s] }}"></i></div><strong>{{ labels[s] }}</strong><small data-time>&nbsp;</small></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>What you ordered</h2><b>{{ order.total | inr }}</b></div>
+      <ul class="mini-list">{% for i in items %}<li><img class="thumb" src="{{ url_for('static', filename=i.image or 'images/food/placeholder.svg') }}" alt=""><div class="grow"><strong>{{ i.food_name }}</strong></div><span class="text-muted">×{{ i.quantity }}</span><b>{{ i.line_total | inr }}</b></li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div class="col-lg-4 slip-wrap align-items-start">
+    <div class="w-100">
+      <div class="slip mb-3">
+        <div class="top"><span class="lbl">Token</span><span class="code">{{ order.order_code }}</span></div>
+        <div class="token">{{ order.token_no }}<small>Pickup: {{ order.pickup_slot }}</small></div>
+        <div class="perf"></div>
+        <div class="inner text-center"><span class="status st-{{ order.status }}" id="slipStatus">{{ order.status }}</span>
+          <div class="small text-muted mt-2">Payment: {{ order.payment_method }} · <span id="payStatus">{{ order.payment_status }}</span></div></div>
+      </div>
+      <form method="post" action="{{ url_for('orders.cancel', order_id=order.order_id) }}" id="cancelForm" data-confirm="Cancel this order?" {{ 'hidden' if order.status != 'Pending' }}>
+        {% include 'partials/csrf.html' %}<button class="btn btn-danger-soft w-100" type="submit"><i class="fa-solid fa-xmark"></i> Cancel order</button>
+        <div class="form-text text-center mt-1">You can cancel until the kitchen starts cooking.</div></form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function () {
+  const url = "{{ url_for('orders.status_json', order_id=order.order_id) }}";
+  const banner = document.getElementById("banner");
+  const steps = document.querySelectorAll(".t-step");
+  const token = "{{ order.token_no }}";
+  function render(d) {
+    steps.forEach((el, i) => {
+      const s = d.steps[i];
+      el.classList.toggle("done", s.done && i < d.current || (s.done && d.status === "Completed"));
+      el.classList.toggle("current", !d.cancelled && i === d.current && d.status !== "Completed");
+      el.querySelector("[data-time]").textContent = s.time || "\u00A0";
+    });
+    let cls = "wait", icon = "fa-hourglass-half", title = "", text = "";
+    if (d.cancelled) { cls = "cancelled"; icon = "fa-circle-xmark"; title = "This order was cancelled"; text = d.payment_status === "Refunded" ? "Your payment is being refunded." : "No payment is due."; }
+    else if (d.status === "Ready") { cls = "ready"; icon = "fa-bell-concierge"; title = "Your food is ready!"; text = "Show token " + token + " at the counter."; }
+    else if (d.status === "Completed") { cls = "done"; icon = "fa-circle-check"; title = "Order collected. Enjoy your meal!"; text = "Thanks for ordering with Smart Canteen."; }
+    else if (d.status === "Preparing") { title = "The kitchen is cooking your order"; text = "About " + d.eta + " minutes to go."; icon = "fa-fire-burner"; }
+    else { title = "Order received"; text = "Waiting for the kitchen. About " + d.eta + " minutes in total."; }
+    banner.className = "track-banner mb-4 " + cls;
+    banner.innerHTML = '<div class="ico"><i class="fa-solid ' + icon + '"></i></div><div><h2></h2><p></p></div>';
+    banner.querySelector("h2").textContent = title; banner.querySelector("p").textContent = text;
+    const ss = document.getElementById("slipStatus"); ss.textContent = d.status; ss.className = "status st-" + d.status;
+    document.getElementById("payStatus").textContent = d.payment_status;
+    document.getElementById("cancelForm").hidden = d.status !== "Pending";
+    return d.status === "Completed" || d.cancelled;
+  }
+  async function poll() {
+    try { const r = await fetch(url, { headers: { "X-Requested-With": "fetch" } }); if (r.ok) { if (render(await r.json())) return; } } catch (e) {}
+    setTimeout(poll, 5000);
+  }
+  render({{ tracking | tojson }});
+  if (!{{ 'true' if order.status in ('Completed', 'Cancelled') else 'false' }}) setTimeout(poll, 5000);
+})();
+</script>
+{% endblock %}

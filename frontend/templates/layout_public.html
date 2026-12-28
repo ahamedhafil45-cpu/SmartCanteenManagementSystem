@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="pub-nav">
+  <div class="wrap">
+    <a class="pub-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt="">Smart Canteen</a>
+    <nav class="pub-links">
+      <a href="{{ url_for('main.home') }}">Home</a>
+      <a href="{{ url_for('student.menu') }}">Food Menu</a>
+      <a href="{{ url_for('orders.customer_order') }}">Place Order</a>
+      <a href="{{ url_for('main.home') }}#how">How it works</a>
+      <a href="{{ url_for('main.contact') }}">Contact Us</a>
+    </nav>
+    <div class="pub-actions">
+      {% if current_user_role %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('student.dashboard') }}"><i class="fa-solid fa-gauge"></i> Go to dashboard</a>
+        <a class="btn btn-outline-dark btn-sm" href="{{ url_for('auth.logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+      {% else %}
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('auth.demo_student') }}"><i class="fa-solid fa-graduation-cap"></i> Demo Student</a>
+        <a class="btn btn-dark btn-sm" href="{{ url_for('auth.login') }}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% block content %}{% endblock %}
+<footer class="pub-foot">
+  <div class="wrap">
+    <span>Smart Canteen Management System · Open {{ canteen_hours }}</span>
+    <span>Pay online or cash at the counter. Collect with your token number.</span>
+  </div>
+</footer>
+{% endblock %}

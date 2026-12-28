@@ -1,0 +1,62 @@
+{% extends "layout_app.html" %}
+{% block title %}Contact Messages - Admin{% endblock %}
+{% block page_title %}Contact Messages{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Customer Contact Messages</h1>
+    <p>{{ messages|length }} message{{ '' if messages|length == 1 else 's' }} received from students and visitors.</p>
+  </div>
+</div>
+
+<div class="toolbar mb-4">
+  <div class="search input-icon" style="flex:1;">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input class="form-control" type="search" placeholder="Search by name, email, or subject..." data-live-search="#messagesTable">
+  </div>
+</div>
+
+{% if messages %}
+<div class="panel" style="padding:0; overflow:hidden;">
+  <div class="table-responsive">
+    <table class="table mb-0" id="messagesTable">
+      <thead>
+        <tr>
+          <th style="width: 70px;">#ID</th>
+          <th style="width: 140px;">Received At</th>
+          <th style="width: 170px;">Customer</th>
+          <th style="width: 160px;">Contact</th>
+          <th style="width: 180px;">Subject</th>
+          <th>Message Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in messages %}
+        <tr>
+          <td><span class="badge" style="background:#F1F5F9; color:#475569;">#{{ m.message_id }}</span></td>
+          <td style="font-size:0.86rem; color:#64748B;">{{ m.created_at | dt }}</td>
+          <td><strong>{{ m.name }}</strong></td>
+          <td style="font-size:0.88rem;">
+            <div><i class="fa-solid fa-envelope" style="color:#94A3B8; font-size:0.8rem;"></i> <a href="mailto:{{ m.email }}" style="color:#2B70E4;">{{ m.email }}</a></div>
+            {% if m.phone %}<div><i class="fa-solid fa-phone" style="color:#94A3B8; font-size:0.8rem;"></i> {{ m.phone }}</div>{% endif %}
+          </td>
+          <td><span class="badge" style="background:#EEF2FF; color:#4F46E5; font-weight:600;">{{ m.subject }}</span></td>
+          <td style="max-width: 380px;">
+            <p style="margin:0; font-size:0.9rem; color:#334155; line-height:1.4;">{{ m.message }}</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="panel empty">
+  <i class="fa-regular fa-envelope-open" style="font-size:2.5rem; color:#94A3B8; margin-bottom:1rem;"></i>
+  <h3>No Contact Messages Yet</h3>
+  <p>Messages submitted through the public Contact Us page will appear here.</p>
+  <a href="{{ url_for('main.contact') }}" class="btn btn-outline-dark btn-sm" target="_blank">View Contact Page <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+</div>
+{% endif %}
+{% endblock %}
