@@ -145,13 +145,17 @@
             <label class="form-label" style="font-weight: 600; font-size: 0.82rem; color: #334155; margin-bottom: 4px;">Payment Method</label>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
               <label style="border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.85rem;">
-                <input type="radio" name="method" value="Cash" checked>
+                <input type="radio" name="method" value="Cash" {{ 'checked' if form.get('method', 'Cash') != 'UPI' }} onchange="toggleOrderUpi()">
                 <span><i class="fa-solid fa-money-bill-wave" style="color:#10B981;"></i> Cash Counter</span>
               </label>
               <label style="border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.85rem;">
-                <input type="radio" name="method" value="UPI">
+                <input type="radio" name="method" value="UPI" {{ 'checked' if form.get('method') == 'UPI' }} onchange="toggleOrderUpi()">
                 <span><i class="fa-solid fa-qrcode" style="color:#3B82F6;"></i> UPI Instant</span>
               </label>
+            </div>
+            <div id="orderUpiWrap" style="margin-top: 0.6rem; display: {{ 'block' if form.get('method') == 'UPI' else 'none' }};">
+              <label for="order_upi_id" class="form-label" style="font-weight: 600; font-size: 0.8rem; color: #334155; margin-bottom: 4px;">UPI ID (Demo / Test)</label>
+              <input type="text" id="order_upi_id" name="upi_id" class="form-control form-control-sm" placeholder="yourname@upi" value="{{ form.get('upi_id', '') }}" autocomplete="off">
             </div>
           </div>
 
@@ -235,6 +239,16 @@ function updateOrderBill() {
   if (btn) {
     btn.disabled = (totalItems === 0);
   }
+}
+
+function toggleOrderUpi() {
+  const upiRadio = document.querySelector('input[name="method"][value="UPI"]');
+  const wrap = document.getElementById('orderUpiWrap');
+  const input = document.getElementById('order_upi_id');
+  if (!wrap) return;
+  const show = Boolean(upiRadio && upiRadio.checked);
+  wrap.style.display = show ? 'block' : 'none';
+  if (input) input.required = show;
 }
 
 function filterDishes() {
