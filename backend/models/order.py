@@ -36,7 +36,7 @@ class OrderModel:
         conn = get_connection()
         cur = conn.cursor()
         try:
-            cur.execute("SELECT COUNT(*) + 1 AS n FROM orders WHERE DATE(created_at) = CURDATE()")
+            cur.execute("SELECT COALESCE(MAX(token_no), 0) + 1 AS n FROM orders WHERE DATE(created_at) = CURDATE()")
             token_no = cur.fetchone()["n"]
 
             cur.execute(
