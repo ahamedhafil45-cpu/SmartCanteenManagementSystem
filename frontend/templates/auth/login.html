@@ -28,7 +28,7 @@
         </div>
         <div class="mb-4">
           <label class="form-label" for="password">Password</label>
-          <div class="input-icon"><i class="fa-solid fa-lock"></i><input class="form-control" type="password" id="password" name="password" required autocomplete="current-password"></div>
+          <div class="input-icon"><i class="fa-solid fa-lock" id="passwordLockIcon" role="button" tabindex="0" title="Double-tap to show password, single-tap to hide" aria-label="Password locked. Double-tap to show password." style="pointer-events: auto; cursor: pointer;"></i><input class="form-control" type="password" id="password" name="password" required autocomplete="current-password"></div>
         </div>
         <button class="btn btn-primary w-100 btn-lg" type="submit">Log in</button>
       </form>
@@ -42,4 +42,68 @@
     </div>
   </main>
 </div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function () {
+  const lockIcon = document.getElementById("passwordLockIcon");
+  const pwInput = document.getElementById("password");
+  if (!lockIcon || !pwInput) return;
+
+  function setUnlocked(unlocked) {
+    pwInput.type = unlocked ? "text" : "password";
+    lockIcon.classList.toggle("fa-lock", !unlocked);
+    lockIcon.classList.toggle("fa-lock-open", unlocked);
+    lockIcon.setAttribute(
+      "aria-label",
+      unlocked
+        ? "Password unlocked and visible. Single-tap to hide."
+        : "Password locked and hidden. Double-tap to show."
+    );
+  }
+
+  let clickTimer = null;
+  let lastTap = 0;
+
+  lockIcon.addEventListener("click", function (e) {
+    e.preventDefault();
+    if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+      return;
+    }
+    clickTimer = setTimeout(function () {
+      clickTimer = null;
+      setUnlocked(false);
+    }, 250);
+  });
+
+  lockIcon.addEventListener("dblclick", function (e) {
+    e.preventDefault();
+    if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+    }
+    setUnlocked(true);
+  });
+
+  lockIcon.addEventListener("touchend", function (e) {
+    const now = Date.now();
+    if (now - lastTap < 350 && now - lastTap > 0) {
+      e.preventDefault();
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      setUnlocked(true);
+      lastTap = 0;
+    } else {
+      lastTap = now;
+      setTimeout(function () {
+        if (lastTap === now) setUnlocked(false);
+      }, 360);
+    }
+  });
+})();
+</script>
 {% endblock %}
