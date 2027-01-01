@@ -38,7 +38,19 @@ def login():
     if request.method == "POST":
         identifier = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        user = UserModel.get_by_login(identifier) if identifier else None
+        next_url = request.form.get("next", "")
+
+        if not identifier and not password:
+            flash("Please enter your username and password.", "danger")
+            return render_template("auth/login.html", username=identifier, next=next_url), 400
+        if not identifier:
+            flash("Please enter your username or email.", "danger")
+            return render_template("auth/login.html", username=identifier, next=next_url), 400
+        if not password:
+            flash("Please enter your password.", "danger")
+            return render_template("auth/login.html", username=identifier, next=next_url), 400
+
+        user = UserModel.get_by_login(identifier)
 
         if user and user["is_active"] and check_password_hash(user["password_hash"], password):
             session.clear()
@@ -48,10 +60,10 @@ def login():
             session["user_email"] = user["email"]
             session["user_role"] = user["role"]
             flash(f"Welcome back, {user['full_name'].split()[0]}!", "success")
-            return redirect(_safe_next(request.form.get("next")) or home_for_role(user["role"]))
+            return redirect(_safe_next(next_url) or home_for_role(user["role"]))
 
-        flash("Wrong username or password. Check both and try again.", "danger")
-        return render_template("auth/login.html", username=identifier, next=request.form.get("next", "")), 401
+        flash("Incorrect username or password.", "danger")
+        return render_template("auth/login.html", username=identifier, next=next_url), 401
 
     return render_template("auth/login.html", next=request.args.get("next", ""))
 
