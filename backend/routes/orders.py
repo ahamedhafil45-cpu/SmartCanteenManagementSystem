@@ -30,22 +30,21 @@ def _own_order(order_id):
 
 
 def pickup_slots():
-    """'As soon as possible' plus half-hour slots until the canteen closes."""
-    cfg = current_app.config
-    now = datetime.now()
-    open_at = now.replace(hour=cfg["CANTEEN_OPEN"][0], minute=cfg["CANTEEN_OPEN"][1], second=0, microsecond=0)
-    close_at = now.replace(hour=cfg["CANTEEN_CLOSE"][0], minute=cfg["CANTEEN_CLOSE"][1], second=0, microsecond=0)
-
-    start = max(now + timedelta(minutes=20), open_at + timedelta(minutes=30))
-    start = start.replace(second=0, microsecond=0)
-    start += timedelta(minutes=(30 - start.minute % 30) % 30)
-
-    slots = ["As soon as possible"]
-    t = start
-    while t <= close_at and len(slots) < 12:
-        slots.append(fmt_time(t).lstrip("0"))
-        t += timedelta(minutes=30)
-    return slots
+    """Return the standard pickup slots shown on the checkout page."""
+    return [
+        "As soon as possible",
+        "5:00 PM",
+        "5:30 PM",
+        "6:00 PM",
+        "6:30 PM",
+        "7:00 PM",
+        "7:30 PM",
+        "8:00 PM",
+        "8:30 PM",
+        "9:00 PM",
+        "9:30 PM",
+        "10:00 PM",
+    ]
 
 
 def _luhn_ok(number):
@@ -108,6 +107,12 @@ def checkout():
     form = {"method": "UPI", "pickup_slot": slots[0], "notes": "", "upi_id": "", "card_name": ""}
 
     if request.method == "POST":
+        submitted_key = request.form.get("idempotency_key", "").strip()
+        expected_key = session.get("checkout_nonce", "")
+        if submitted_key and expected_key and submitted_key != expected_key:
+            flash("This order was already submitted. Check your order history.", "info")
+            return redirect(url_for("orders.history"))
+
         form.update({k: request.form.get(k, "").strip() for k in
                      ("method", "pickup_slot", "notes", "upi_id", "card_name", "card_expiry")})
         error, detail, txn = validate_payment(request.form)
@@ -115,14 +120,23 @@ def checkout():
             error = error or "Choose one of the pickup times."
         if error:
             flash(error, "danger")
-            return render_template("student/checkout.html", cart=cart, slots=slots, form=form), 400
+            return render_template(
+                "student/checkout.html",
+                cart=cart,
+                slots=slots,
+                form=form,
+                idempotency_key=session.get("checkout_nonce") or secrets.token_hex(16),
+            ), 400
 
+        session.pop("checkout_nonce", None)
         order_id = OrderModel.create_from_cart(
             uid, cart["items"], form["method"], form["pickup_slot"], form["notes"][:250], detail, txn
         )
         return redirect(url_for("orders.confirmation", order_id=order_id))
 
-    return render_template("student/checkout.html", cart=cart, slots=slots, form=form)
+    nonce = secrets.token_hex(16)
+    session["checkout_nonce"] = nonce
+    return render_template("student/checkout.html", cart=cart, slots=slots, form=form, idempotency_key=nonce)
 
 
 # ------------------------------------------------------------------ customer order page
