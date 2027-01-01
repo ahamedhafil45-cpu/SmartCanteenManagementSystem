@@ -9,6 +9,7 @@
 
 <form method="post" id="checkoutForm" action="{{ url_for('orders.checkout') }}" novalidate>
   {% include 'partials/csrf.html' %}
+  <input type="hidden" name="idempotency_key" value="{{ idempotency_key or '' }}">
   <div class="row g-4">
     <div class="col-lg-8">
       <div class="panel mb-4">
@@ -49,11 +50,11 @@
         </div>
 
         <div class="pay-pane" data-pane="Cash">
-          <div class="demo-note" style="background:var(--turmeric-100);color:#7A4C00"><i class="fa-solid fa-circle-info mt-1"></i><div>Your order is sent to the kitchen now. Pay <b>{{ cart.total | inr }}</b> in cash at the counter when you collect it.</div></div>
+          <div class="demo-note" style="background:var(--turmeric-100);color:#7A4C00"><i class="fa-solid fa-circle-info mt-1"></i><div>Your order is sent to the kitchen now. Payment status will remain <b>Pending</b> until you pay <b>{{ cart.total | inr }}</b> in cash at the counter.</div></div>
         </div>
 
         <div class="demo-note mt-3" data-demo-note><i class="fa-solid fa-flask mt-1"></i>
-          <div><b>Demo payment gateway.</b> No real money is charged and card numbers are never saved. Test card: 4242 4242 4242 4242, any future expiry, any CVV. A card ending 0002 is declined.</div></div>
+          <div><b>Demo payment gateway (test mode).</b> No real money is charged, and raw card numbers or CVVs are never stored. Test card: 4242 4242 4242 4242, any future expiry, any CVV. A card ending 0002 is declined.</div></div>
       </div>
     </div>
 
@@ -62,6 +63,8 @@
         <div class="panel-head"><h2>Your order</h2><a class="small fw-semibold" href="{{ url_for('cart.view_cart') }}">Edit</a></div>
         <ul class="mini-list mb-2">{% for r in cart['items'] %}
           <li><img class="thumb" src="{{ url_for('static', filename=r.image or 'images/food/placeholder.svg') }}" alt=""><div class="grow"><strong class="clamp-1 d-block">{{ r.food_name }}</strong><small class="text-muted">{{ r.quantity }} × {{ r.price | inr }}</small></div><b>{{ r.line_total | inr }}</b></li>{% endfor %}</ul>
+        <div class="summary-row"><span>Pickup time</span><span id="summaryPickup">{{ form.pickup_slot }}</span></div>
+        <div class="summary-row"><span>Payment status</span><span id="summaryPayStatus">{{ 'Pending (pay at counter)' if form.method == 'Cash' else 'Demo / Test verification' }}</span></div>
         <div class="summary-row"><span>Subtotal</span><span>{{ cart.subtotal | inr }}</span></div>
         <div class="summary-row"><span>{{ tax_label }}</span><span>{{ cart.tax | inr }}</span></div>
         <div class="summary-row total"><span>Total</span><span>{{ cart.total | inr }}</span></div>
@@ -85,8 +88,14 @@
     panes.forEach(p => p.classList.toggle("show", p.dataset.pane === m));
     document.querySelector("[data-demo-note]").style.display = m === "Cash" ? "none" : "flex";
     document.getElementById("payLabel").textContent = m === "Cash" ? "Place order (pay at counter)" : "Pay " + total;
+    const payStatusEl = document.getElementById("summaryPayStatus");
+    if (payStatusEl) payStatusEl.textContent = m === "Cash" ? "Pending (pay at counter)" : "Demo / Test verification";
   }
   form.querySelectorAll('input[name="method"]').forEach(r => r.addEventListener("change", showPane));
+  form.querySelectorAll('input[name="pickup_slot"]').forEach(r => r.addEventListener("change", () => {
+    const el = document.getElementById("summaryPickup");
+    if (el) el.textContent = r.value;
+  }));
   showPane();
 
   document.querySelectorAll("[data-upi-suffix]").forEach(b => b.addEventListener("click", () => {
