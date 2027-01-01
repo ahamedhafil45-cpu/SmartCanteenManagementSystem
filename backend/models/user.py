@@ -21,9 +21,9 @@ class UserModel:
 
     @staticmethod
     def get_by_login(identifier):
-        """Log in with either the username or the email address."""
+        """Log in with either the username or the email address (case-insensitive)."""
         return fetch_one(
-            "SELECT * FROM users WHERE username = %s OR email = %s LIMIT 1",
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(%s) OR LOWER(email) = LOWER(%s) LIMIT 1",
             (identifier, identifier),
         )
 
