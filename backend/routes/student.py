@@ -3,7 +3,7 @@ routes/student.py
 Student dashboard and the menu page.
 """
 
-from flask import Blueprint, render_template, request, session
+from flask import Blueprint, g, render_template, request, session
 
 from models.cart import CartModel
 from models.category import CategoryModel
@@ -22,6 +22,8 @@ def dashboard():
     for order in active:
         order["eta"] = OrderModel.queue_info(order)
     recent = OrderModel.history(uid)[:5]
+    cart_total_items = int(CartModel.count(uid))
+    g._cart_count = cart_total_items
     return render_template(
         "student/dashboard.html",
         stats=OrderModel.user_stats(uid),
@@ -30,7 +32,7 @@ def dashboard():
         favourites=OrderModel.favourites(uid, 4),
         picks=FoodModel.featured(4),
         categories=CategoryModel.get_all(),
-        cart_total_items=CartModel.count(uid),
+        cart_total_items=cart_total_items,
     )
 
 
@@ -44,7 +46,9 @@ def menu():
     sort = request.args.get("sort", "popular")
 
     foods = FoodModel.get_all(search or None, category_id, veg or None, only_available=False, sort=sort)
-    cart_qty = {r["food_id"]: r["quantity"] for r in CartModel.items(uid)}
+    cart_rows = CartModel.items(uid)
+    cart_qty = {r["food_id"]: r["quantity"] for r in cart_rows}
+    g._cart_count = sum(r["quantity"] for r in cart_rows)
     return render_template(
         "student/menu.html",
         foods=foods,
