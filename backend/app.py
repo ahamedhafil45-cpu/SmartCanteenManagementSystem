@@ -10,7 +10,7 @@ then open http://localhost:5050   (developer workspace: http://localhost:5050/wo
 import os
 from datetime import datetime
 
-from flask import Flask, session
+from flask import Flask, g, session
 
 from config import Config
 from models.db import close_connection
@@ -24,6 +24,7 @@ app = Flask(
 )
 app.config.from_object(Config)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 7  # 7 days static cache
 app.jinja_env.auto_reload = True
 
 
@@ -69,10 +70,15 @@ def inject_globals():
 
     cart_count = 0
     if session.get("user_role") == "student":
-        try:
-            cart_count = int(CartModel.count(session["user_id"]))
-        except Exception:        # database down: keep the page rendering
-            cart_count = 0
+        cached_count = getattr(g, "_cart_count", None)
+        if cached_count is not None:
+            cart_count = cached_count
+        else:
+            try:
+                cart_count = int(CartModel.count(session["user_id"]))
+                g._cart_count = cart_count
+            except Exception:        # database down: keep the page rendering
+                cart_count = 0
     return {
         "current_user_name": session.get("user_name"),
         "current_user_email": session.get("user_email"),
