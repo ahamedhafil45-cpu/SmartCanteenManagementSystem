@@ -23,9 +23,10 @@ app = Flask(
     static_folder="../frontend/static",
 )
 app.config.from_object(Config)
-app.config["TEMPLATES_AUTO_RELOAD"] = True
+_is_debug = os.environ.get("FLASK_DEBUG", "1") == "1"
+app.config["TEMPLATES_AUTO_RELOAD"] = _is_debug
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 7  # 7 days static cache
-app.jinja_env.auto_reload = True
+app.jinja_env.auto_reload = _is_debug
 
 
 @app.teardown_appcontext
