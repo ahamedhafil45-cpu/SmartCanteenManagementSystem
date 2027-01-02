@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/api/index.py"
+      "destination": "https://smartcanteenmanagementsystem.onrender.com/$1"
     }
   ]
 }
