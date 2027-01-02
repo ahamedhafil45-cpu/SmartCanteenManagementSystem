@@ -3,13 +3,11 @@
 import threading
 import time
 import mysql.connector
-from mysql.connector import pooling
 from flask import current_app, g
 from werkzeug.security import generate_password_hash
 
 _schema_initialized = False
-_pool = None
-_pool_lock = threading.Lock()
+_thread_local = threading.local()
 _cache = {}
 _cache_lock = threading.RLock()
 
@@ -259,45 +257,55 @@ class DictConnection:
         return getattr(self._connection, name)
 
 
-def _get_pool():
-    global _pool
-    if _pool is None:
-        with _pool_lock:
-            if _pool is None:
-                _pool = pooling.MySQLConnectionPool(
-                    pool_name="canteen_pool",
-                    pool_size=8,
-                    pool_reset_session=True,
-                    host=current_app.config["MYSQL_HOST"],
-                    port=current_app.config["MYSQL_PORT"],
-                    user=current_app.config["MYSQL_USER"],
-                    password=current_app.config["MYSQL_PASSWORD"],
-                    database=current_app.config["MYSQL_DB"],
-                    connection_timeout=current_app.config["MYSQL_CONNECT_TIMEOUT"],
-                    charset=current_app.config["MYSQL_CHARSET"],
-                    autocommit=False,
-                )
-    return _pool
+def _open_raw_connection():
+    return mysql.connector.connect(
+        host=current_app.config["MYSQL_HOST"],
+        port=current_app.config["MYSQL_PORT"],
+        user=current_app.config["MYSQL_USER"],
+        password=current_app.config["MYSQL_PASSWORD"],
+        database=current_app.config["MYSQL_DB"],
+        connection_timeout=current_app.config["MYSQL_CONNECT_TIMEOUT"],
+        charset=current_app.config["MYSQL_CHARSET"],
+        autocommit=False,
+    )
 
 
 def get_connection():
-    """Return this Flask application context's pooled connection to smart_canteen."""
+    """Return this worker thread's persistent connection to smart_canteen."""
     connection = getattr(g, "_mysql_connection", None)
-    if connection is None or not connection.is_connected():
-        raw_connection = _get_pool().get_connection()
-        if not raw_connection.is_connected():
-            raw_connection.ping(reconnect=True, attempts=1, delay=0)
-        _ensure_schema(raw_connection)
-        connection = DictConnection(raw_connection)
-        g._mysql_connection = connection
+    if connection is not None and connection.is_connected():
+        return connection
+
+    raw_connection = getattr(_thread_local, "raw_conn", None)
+    if raw_connection is not None:
+        try:
+            if not raw_connection.is_connected():
+                raw_connection.ping(reconnect=True, attempts=1, delay=0)
+        except Exception:
+            try:
+                raw_connection.close()
+            except Exception:
+                pass
+            raw_connection = None
+
+    if raw_connection is None:
+        raw_connection = _open_raw_connection()
+        _thread_local.raw_conn = raw_connection
+
+    _ensure_schema(raw_connection)
+    connection = DictConnection(raw_connection)
+    g._mysql_connection = connection
     return connection
 
 
 def close_connection(_error=None):
-    """Close the request-scoped MySQL connection, if one was opened."""
+    """Reset any uncommitted transaction at request end while keeping the thread's socket open."""
     connection = g.pop("_mysql_connection", None)
-    if connection is not None:
-        connection.close()
+    if connection is not None and _error is not None:
+        try:
+            connection.rollback()
+        except Exception:
+            pass
 
 
 def get_db_info():
