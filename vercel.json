@@ -1,6 +1,18 @@
 {
   "version": 2,
+  "headers": [
+    {
+      "source": "/static/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, immutable" }
+      ]
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/static/(css|js|images|vendor)/(.*)",
+      "destination": "/frontend/static/$1/$2"
+    },
     {
       "source": "/(.*)",
       "destination": "https://smartcanteenmanagementsystem.onrender.com/$1"
