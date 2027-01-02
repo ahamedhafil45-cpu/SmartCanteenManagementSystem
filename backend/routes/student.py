@@ -7,6 +7,7 @@ from flask import Blueprint, g, render_template, request, session
 
 from models.cart import CartModel
 from models.category import CategoryModel
+from models.db import cache_get, cache_set
 from models.food import FoodModel
 from models.order import OrderModel
 from utils import parse_int, student_required
@@ -18,22 +19,24 @@ student_bp = Blueprint("student", __name__)
 @student_required
 def dashboard():
     uid = session["user_id"]
-    active = OrderModel.active_for_user(uid)
-    for order in active:
-        order["eta"] = OrderModel.queue_info(order)
-    recent = OrderModel.history(uid)[:5]
+    ck = f"dash:student:{uid}"
+    ctx = cache_get(ck)
+    if ctx is None:
+        active = OrderModel.active_for_user(uid)
+        for order in active:
+            order["eta"] = OrderModel.queue_info(order)
+        ctx = {
+            "stats": OrderModel.user_stats(uid),
+            "active_orders": active,
+            "recent_orders": OrderModel.history(uid, limit=5),
+            "favourites": OrderModel.favourites(uid, 4),
+            "picks": FoodModel.featured(4),
+            "categories": CategoryModel.get_all(),
+        }
+        cache_set(ck, ctx, ttl=20)
     cart_total_items = int(CartModel.count(uid))
     g._cart_count = cart_total_items
-    return render_template(
-        "student/dashboard.html",
-        stats=OrderModel.user_stats(uid),
-        active_orders=active,
-        recent_orders=recent,
-        favourites=OrderModel.favourites(uid, 4),
-        picks=FoodModel.featured(4),
-        categories=CategoryModel.get_all(),
-        cart_total_items=cart_total_items,
-    )
+    return render_template("student/dashboard.html", cart_total_items=cart_total_items, **ctx)
 
 
 @student_bp.route("/menu")
