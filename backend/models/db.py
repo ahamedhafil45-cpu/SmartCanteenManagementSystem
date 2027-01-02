@@ -1,10 +1,42 @@
 """MySQL connection lifecycle and small query helpers."""
 
+import threading
+import time
 import mysql.connector
+from mysql.connector import pooling
 from flask import current_app, g
 from werkzeug.security import generate_password_hash
 
 _schema_initialized = False
+_pool = None
+_pool_lock = threading.Lock()
+_cache = {}
+_cache_lock = threading.RLock()
+
+
+def cache_get(key):
+    with _cache_lock:
+        entry = _cache.get(key)
+        if entry and entry[0] > time.monotonic():
+            return entry[1]
+        if key in _cache:
+            del _cache[key]
+        return None
+
+
+def cache_set(key, value, ttl=60):
+    with _cache_lock:
+        _cache[key] = (time.monotonic() + ttl, value)
+    return value
+
+
+def cache_invalidate(prefix=""):
+    with _cache_lock:
+        if not prefix:
+            _cache.clear()
+            return
+        for k in [k for k in _cache if k.startswith(prefix)]:
+            del _cache[k]
 
 
 def _ensure_schema(raw_connection):
@@ -227,20 +259,34 @@ class DictConnection:
         return getattr(self._connection, name)
 
 
+def _get_pool():
+    global _pool
+    if _pool is None:
+        with _pool_lock:
+            if _pool is None:
+                _pool = pooling.MySQLConnectionPool(
+                    pool_name="canteen_pool",
+                    pool_size=8,
+                    pool_reset_session=True,
+                    host=current_app.config["MYSQL_HOST"],
+                    port=current_app.config["MYSQL_PORT"],
+                    user=current_app.config["MYSQL_USER"],
+                    password=current_app.config["MYSQL_PASSWORD"],
+                    database=current_app.config["MYSQL_DB"],
+                    connection_timeout=current_app.config["MYSQL_CONNECT_TIMEOUT"],
+                    charset=current_app.config["MYSQL_CHARSET"],
+                    autocommit=False,
+                )
+    return _pool
+
+
 def get_connection():
-    """Return this Flask application context's connection to smart_canteen."""
+    """Return this Flask application context's pooled connection to smart_canteen."""
     connection = getattr(g, "_mysql_connection", None)
     if connection is None or not connection.is_connected():
-        raw_connection = mysql.connector.connect(
-            host=current_app.config["MYSQL_HOST"],
-            port=current_app.config["MYSQL_PORT"],
-            user=current_app.config["MYSQL_USER"],
-            password=current_app.config["MYSQL_PASSWORD"],
-            database=current_app.config["MYSQL_DB"],
-            connection_timeout=current_app.config["MYSQL_CONNECT_TIMEOUT"],
-            charset=current_app.config["MYSQL_CHARSET"],
-            autocommit=False,
-        )
+        raw_connection = _get_pool().get_connection()
+        if not raw_connection.is_connected():
+            raw_connection.ping(reconnect=True, attempts=1, delay=0)
         _ensure_schema(raw_connection)
         connection = DictConnection(raw_connection)
         g._mysql_connection = connection
