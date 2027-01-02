@@ -12,7 +12,7 @@ from decimal import Decimal
 from flask import current_app
 
 from models.cart import totals
-from models.db import fetch_all, fetch_one, execute, scalar, get_connection
+from models.db import fetch_all, fetch_one, execute, scalar, get_connection, cache_invalidate
 
 ACTIVE_STATUSES = ("Pending", "Preparing", "Ready")
 FLOW = ["Pending", "Preparing", "Ready", "Completed"]
@@ -63,6 +63,10 @@ class OrderModel:
             cur.execute("INSERT INTO order_status_log (order_id, status) VALUES (%s, 'Pending')", (order_id,))
             cur.execute("DELETE FROM cart_items WHERE user_id = %s", (user_id,))
             conn.commit()
+            cache_invalidate(f"cart:items:{user_id}")
+            cache_invalidate(f"cart:count:{user_id}")
+            cache_invalidate("dash:")
+            cache_invalidate("menu:")
             return order_id
         except Exception:
             conn.rollback()
@@ -96,7 +100,7 @@ class OrderModel:
         )
 
     @staticmethod
-    def history(user_id, status=None, search=None):
+    def history(user_id, status=None, search=None, limit=None):
         sql = """SELECT o.*,
                         (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.order_id) AS line_count,
                         (SELECT GROUP_CONCAT(CONCAT(oi.quantity, ' x ', oi.food_name) SEPARATOR ', ')
@@ -112,6 +116,9 @@ class OrderModel:
             like = f"%{search}%"
             params += [like, like]
         sql += " ORDER BY o.created_at DESC, o.order_id DESC"
+        if limit is not None:
+            sql += " LIMIT %s"
+            params.append(int(limit))
         return fetch_all(sql, tuple(params))
 
     @staticmethod
@@ -247,6 +254,7 @@ class OrderModel:
 
             cur.execute("INSERT INTO order_status_log (order_id, status) VALUES (%s, %s)", (order_id, new_status))
             conn.commit()
+            cache_invalidate("dash:")
             return True, f"Order {order['order_code']} is now {new_status.lower()}."
         except Exception:
             conn.rollback()
@@ -267,6 +275,7 @@ class OrderModel:
             cur.execute("UPDATE payments SET status='Success', transaction_ref=%s WHERE order_id=%s",
                         (f"CASH{order_id:06d}", order_id))
             conn.commit()
+            cache_invalidate("dash:")
             return True, f"Payment received for {order['order_code']}."
         except Exception:
             conn.rollback()
