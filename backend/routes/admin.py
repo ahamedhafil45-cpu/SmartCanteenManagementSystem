@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, current_app, render_template, request
 
-from models.db import fetch_all, get_db_info
+from models.db import fetch_all, get_db_info, cache_get, cache_set
 from models.food import FoodModel
 from models.order import OrderModel
 from models.report import ReportModel
@@ -23,23 +23,25 @@ admin_bp = Blueprint("admin", __name__)
 @admin_required
 def dashboard():
     today = date.today()
-    summary = ReportModel.summary(today)
-    counts = OrderModel.status_counts(today)
-    return render_template(
-        "admin/dashboard.html",
-        summary=summary,
-        counts=counts,
-        queue=OrderModel.list_all(status="Active", day=today, limit=8),
-        recent=OrderModel.list_all(day=today, limit=6),
-        series=ReportModel.series(7, today),
-        hourly=ReportModel.hourly(today),
-        top_items=ReportModel.top_items_range(today - timedelta(days=6), today, 5),
-        categories=ReportModel.by_category_range(today - timedelta(days=6), today),
-        menu_total=FoodModel.count(),
-        menu_available=FoodModel.count(only_available=True),
-        students=UserModel.count_students(),
-        today=today,
-    )
+    ck = f"dash:admin:{today.isoformat()}"
+    ctx = cache_get(ck)
+    if ctx is None:
+        ctx = {
+            "summary": ReportModel.summary(today),
+            "counts": OrderModel.status_counts(today),
+            "queue": OrderModel.list_all(status="Active", day=today, limit=8),
+            "recent": OrderModel.list_all(day=today, limit=6),
+            "series": ReportModel.series(7, today),
+            "hourly": ReportModel.hourly(today),
+            "top_items": ReportModel.top_items_range(today - timedelta(days=6), today, 5),
+            "categories": ReportModel.by_category_range(today - timedelta(days=6), today),
+            "menu_total": FoodModel.count(),
+            "menu_available": FoodModel.count(only_available=True),
+            "students": UserModel.count_students(),
+            "today": today,
+        }
+        cache_set(ck, ctx, ttl=20)
+    return render_template("admin/dashboard.html", **ctx)
 
 
 @admin_bp.route("/admin/messages")
