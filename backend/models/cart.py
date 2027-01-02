@@ -7,7 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from flask import current_app
 
-from models.db import fetch_all, fetch_one, execute, scalar
+from models.db import fetch_all, fetch_one, execute, scalar, cache_get, cache_set, cache_invalidate
 
 TWO = Decimal("0.01")
 
@@ -22,7 +22,11 @@ def totals(subtotal):
 class CartModel:
     @staticmethod
     def items(user_id):
-        return fetch_all(
+        ck = f"cart:items:{user_id}"
+        cached = cache_get(ck)
+        if cached is not None:
+            return cached
+        rows = fetch_all(
             """SELECT ci.cart_id, ci.quantity, f.food_id, f.food_name, f.price, f.image,
                       f.is_veg, f.is_available, f.prep_time_min, c.category_name,
                       (ci.quantity * f.price) AS line_total
@@ -33,6 +37,7 @@ class CartModel:
                ORDER BY ci.added_at""",
             (user_id,),
         )
+        return cache_set(ck, rows, ttl=30)
 
     @staticmethod
     def summary(user_id):
@@ -51,7 +56,15 @@ class CartModel:
 
     @staticmethod
     def count(user_id):
-        return scalar("SELECT COALESCE(SUM(quantity), 0) FROM cart_items WHERE user_id = %s", (user_id,))
+        cached = cache_get(f"cart:items:{user_id}")
+        if cached is not None:
+            return sum(r["quantity"] for r in cached)
+        ck = f"cart:count:{user_id}"
+        c = cache_get(ck)
+        if c is not None:
+            return c
+        val = scalar("SELECT COALESCE(SUM(quantity), 0) FROM cart_items WHERE user_id = %s", (user_id,))
+        return cache_set(ck, val, ttl=30)
 
     @staticmethod
     def add(user_id, food_id, quantity=1):
@@ -62,6 +75,8 @@ class CartModel:
             execute("UPDATE cart_items SET quantity = %s WHERE user_id = %s AND food_id = %s", (new_qty, user_id, food_id))
         else:
             execute("INSERT INTO cart_items (user_id, food_id, quantity) VALUES (%s, %s, %s)", (user_id, food_id, min(quantity, limit)))
+        cache_invalidate(f"cart:items:{user_id}")
+        cache_invalidate(f"cart:count:{user_id}")
 
     @staticmethod
     def set_quantity(user_id, food_id, quantity):
@@ -72,14 +87,20 @@ class CartModel:
             "UPDATE cart_items SET quantity=%s WHERE user_id=%s AND food_id=%s",
             (quantity, user_id, food_id),
         )
+        cache_invalidate(f"cart:items:{user_id}")
+        cache_invalidate(f"cart:count:{user_id}")
 
     @staticmethod
     def remove(user_id, food_id):
         execute("DELETE FROM cart_items WHERE user_id=%s AND food_id=%s", (user_id, food_id))
+        cache_invalidate(f"cart:items:{user_id}")
+        cache_invalidate(f"cart:count:{user_id}")
 
     @staticmethod
     def clear(user_id):
         execute("DELETE FROM cart_items WHERE user_id=%s", (user_id,))
+        cache_invalidate(f"cart:items:{user_id}")
+        cache_invalidate(f"cart:count:{user_id}")
 
     @staticmethod
     def quantity_of(user_id, food_id):
