@@ -3,7 +3,7 @@ models/food.py
 Data access for the food menu.
 """
 
-from models.db import fetch_all, fetch_one, execute, scalar
+from models.db import fetch_all, fetch_one, execute, scalar, cache_get, cache_set, cache_invalidate
 
 SORTS = {
     "popular": "orders_count DESC, f.is_featured DESC, f.food_name",
@@ -32,6 +32,11 @@ _BASE_FAST = """SELECT f.*, c.category_name, c.icon AS category_icon, 0 AS order
 class FoodModel:
     @staticmethod
     def get_all(search=None, category_id=None, veg=None, only_available=False, sort="popular"):
+        if not search and not category_id and not veg:
+            ck = f"menu:foods:{int(bool(only_available))}:{sort or 'popular'}"
+            cached = cache_get(ck)
+            if cached is not None:
+                return cached
         base_query = _BASE if (sort == "popular" or not sort) else _BASE_FAST
         sql = base_query + " WHERE 1=1"
         params = []
@@ -49,7 +54,10 @@ class FoodModel:
         if only_available:
             sql += " AND f.is_available = 1"
         sql += " ORDER BY " + SORTS.get(sort, SORTS["popular"])
-        return fetch_all(sql, tuple(params))
+        rows = fetch_all(sql, tuple(params))
+        if not search and not category_id and not veg:
+            cache_set(f"menu:foods:{int(bool(only_available))}:{sort or 'popular'}", rows, ttl=60)
+        return rows
 
     @staticmethod
     def get_by_id(food_id):
@@ -57,14 +65,19 @@ class FoodModel:
 
     @staticmethod
     def featured(limit=6):
-        return fetch_all(
+        ck = f"menu:featured:{limit}"
+        cached = cache_get(ck)
+        if cached is not None:
+            return cached
+        rows = fetch_all(
             _BASE + " WHERE f.is_available = 1 ORDER BY f.is_featured DESC, orders_count DESC LIMIT %s",
             (limit,),
         )
+        return cache_set(ck, rows, ttl=60)
 
     @staticmethod
     def create(data):
-        return execute(
+        res = execute(
             """INSERT INTO food_items
                (category_id, food_name, description, price, image, is_veg, is_available,
                 is_featured, prep_time_min)
@@ -73,6 +86,8 @@ class FoodModel:
              data["image"], data["is_veg"], data["is_available"], data["is_featured"],
              data["prep_time_min"]),
         )
+        cache_invalidate("menu:")
+        return res
 
     @staticmethod
     def update(food_id, data):
@@ -84,14 +99,17 @@ class FoodModel:
              data["image"], data["is_veg"], data["is_available"], data["is_featured"],
              data["prep_time_min"], food_id),
         )
+        cache_invalidate("menu:")
 
     @staticmethod
     def set_available(food_id, available):
         execute("UPDATE food_items SET is_available=%s WHERE food_id=%s", (1 if available else 0, food_id))
+        cache_invalidate("menu:")
 
     @staticmethod
     def delete(food_id):
         execute("DELETE FROM food_items WHERE food_id = %s", (food_id,))
+        cache_invalidate("menu:")
 
     @staticmethod
     def count(only_available=False):
